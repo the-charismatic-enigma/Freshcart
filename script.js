@@ -51,6 +51,12 @@ let activeCategory = "All";
 let searchTerm = "";
 let sortMode = "featured";
 
+const fcCategoryGroups = {
+    "Fresh Fruits": ["Berries", "Citrus", "Exotic", "Apples", "Tropical"],
+    "Vegetables": ["Vegetables"],
+    "Healthy Greens": ["Healthy Greens", "Greens"]
+};
+
 // FRESHCART_V41_LIVE_CATALOGUE
 async function fcV41LoadProducts() {
     try {
@@ -243,7 +249,7 @@ function installToolbar() {
 
     productGrid.parentNode.insertBefore(toolbar, productGrid);
 
-    const categories = ["All", ...new Set(products.map(p => p.category))];
+    const categories = ["All", "Fresh Fruits", "Vegetables", "Healthy Greens", ...new Set(products.map(p => p.category))];
 
     $("#fc-categories").innerHTML = categories.map(category => `
         <button
@@ -300,13 +306,7 @@ function showToast(message) {
 
 function displayProducts() {
     let filtered = products.filter(product => {
-        const fruitCategories = ["Berries", "Citrus", "Exotic", "Apples", "Tropical"];
-        const categoryGroups = {
-            "Fresh Fruits": fruitCategories,
-            "Vegetables": ["Vegetables"],
-            "Healthy Greens": ["Healthy Greens", "Greens"]
-        };
-        const selectedCategories = categoryGroups[activeCategory];
+        const selectedCategories = fcCategoryGroups[activeCategory];
         const matchesCategory =
             activeCategory === "All" ||
             (selectedCategories
