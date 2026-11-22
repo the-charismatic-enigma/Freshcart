@@ -300,8 +300,18 @@ function showToast(message) {
 
 function displayProducts() {
     let filtered = products.filter(product => {
+        const fruitCategories = ["Berries", "Citrus", "Exotic", "Apples", "Tropical"];
+        const categoryGroups = {
+            "Fresh Fruits": fruitCategories,
+            "Vegetables": ["Vegetables"],
+            "Healthy Greens": ["Healthy Greens", "Greens"]
+        };
+        const selectedCategories = categoryGroups[activeCategory];
         const matchesCategory =
-            activeCategory === "All" || product.category === activeCategory;
+            activeCategory === "All" ||
+            (selectedCategories
+                ? selectedCategories.includes(product.category)
+                : product.category === activeCategory);
 
         const matchesSearch =
             `${product.name} ${product.category} ${product.tag}`
@@ -320,8 +330,8 @@ function displayProducts() {
     if (!filtered.length) {
         productGrid.innerHTML = `
             <div class="fc-no-results">
-                <h3>No matching fruits found</h3>
-                <p>Try another search or choose a different category.</p>
+                <h3>No products found in this selection</h3>
+                <p>Try another search or choose a category with products currently available.</p>
                 <button class="fc-category" id="fc-reset-search">Show all products</button>
             </div>
         `;
@@ -467,6 +477,26 @@ checkoutButton.addEventListener("click", () => {
     );
 
     window.location.href = "checkout.html";
+});
+
+
+document.querySelector(".category-grid")?.addEventListener("click", event => {
+    const card = event.target.closest("[data-category-collection]");
+    if (!card) return;
+
+    event.preventDefault();
+    activeCategory = card.dataset.categoryCollection;
+    searchTerm = "";
+
+    const searchInput = $("#fc-search");
+    if (searchInput) searchInput.value = "";
+
+    document.querySelectorAll(".fc-category").forEach(button => {
+        button.classList.toggle("active", button.dataset.category === activeCategory);
+    });
+
+    displayProducts();
+    $("#products")?.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 installV2Styles();
