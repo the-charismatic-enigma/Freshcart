@@ -1,0 +1,181 @@
+/* FreshCart V9 Part 3 - Freshness Clock + Fresh Plan (customer storefront only) */
+:root {
+  --p3-green: #1f7a3d;
+  --p3-green-deep: #14522a;
+  --p3-leaf: #e8f5ec;
+  --p3-amber: #c98a1a;
+  --p3-amber-soft: #fbf1dc;
+  --p3-red: #b4412f;
+  --p3-red-soft: #fbe9e5;
+  --p3-ink: #1c2a21;
+  --p3-line: #d6e4da;
+}
+
+/* Freshness chip on product cards */
+.fc-p3-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 2px;
+  padding: 3px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--p3-green-deep);
+  background: var(--p3-leaf);
+  border: 1px solid var(--p3-line);
+  border-radius: 999px;
+}
+.fc-p3-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--p3-green);
+}
+
+/* Floating entry button */
+.fc-p3-fab {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 9400;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--p3-green);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(20, 82, 42, 0.3);
+  cursor: pointer;
+}
+.fc-p3-fab:hover { background: var(--p3-green-deep); }
+.fc-p3-fab:focus-visible,
+.fc-p3-close:focus-visible,
+.fc-p3-step:focus-visible,
+.fc-p3-copy:focus-visible {
+  outline: 3px solid var(--p3-amber);
+  outline-offset: 2px;
+}
+
+/* Panel */
+.fc-p3-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(20, 40, 28, 0.45);
+}
+.fc-p3-overlay.is-open { display: flex; }
+.fc-p3-dialog {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 20px 22px 22px;
+  color: var(--p3-ink);
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+.fc-p3-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fc-p3-title { margin: 0; font-size: 22px; color: var(--p3-green-deep); }
+.fc-p3-close,
+.fc-p3-copy,
+.fc-p3-step {
+  font: inherit;
+  color: var(--p3-green-deep);
+  background: #fff;
+  border: 1px solid var(--p3-green);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.fc-p3-close, .fc-p3-copy { padding: 6px 14px; }
+.fc-p3-close:hover, .fc-p3-copy:hover, .fc-p3-step:hover { background: var(--p3-leaf); }
+.fc-p3-source { margin: 8px 0 12px; font-size: 13px; color: #55685b; }
+
+.fc-p3-people {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.fc-p3-people > span { margin-right: auto; }
+.fc-p3-step { width: 32px; height: 32px; font-size: 18px; line-height: 1; }
+.fc-p3-count { min-width: 22px; text-align: center; font-size: 18px; }
+
+.fc-p3-summary p { margin: 0 0 6px; }
+.fc-p3-first { font-size: 17px; font-weight: 700; color: var(--p3-green-deep); }
+.fc-p3-fit { font-size: 14px; }
+.fc-p3-warn {
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--p3-red);
+  background: var(--p3-red-soft);
+  border-radius: 8px;
+}
+.fc-p3-empty { color: #55685b; }
+
+/* Freshness runway */
+.fc-p3-list { margin-top: 14px; }
+.fc-p3-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #55685b;
+}
+.fc-p3-row { margin-bottom: 14px; }
+.fc-p3-rowhead {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+.fc-p3-name { font-weight: 600; }
+.fc-p3-status { font-size: 13px; color: var(--p3-green-deep); }
+.fc-p3-track {
+  height: 10px;
+  overflow: hidden;
+  background: var(--p3-leaf);
+  border-radius: 999px;
+}
+.fc-p3-fill {
+  height: 100%;
+  background: var(--p3-green);
+  border-radius: 999px;
+}
+.fc-p3-watch .fc-p3-fill { background: var(--p3-amber); }
+.fc-p3-watch .fc-p3-status { color: #8a5d0c; }
+.fc-p3-risk .fc-p3-fill { background: var(--p3-red); }
+.fc-p3-risk .fc-p3-status { color: var(--p3-red); }
+.fc-p3-tip { margin-top: 4px; font-size: 12.5px; color: #55685b; }
+
+.fc-p3-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--p3-line);
+}
+.fc-p3-note { margin: 0; font-size: 12px; color: #55685b; }
+
+/* Phones: bottom sheet */
+@media (max-width: 640px) {
+  .fc-p3-overlay { align-items: flex-end; padding: 0; }
+  .fc-p3-dialog { max-width: none; max-height: 90vh; border-radius: 16px 16px 0 0; }
+  .fc-p3-fab { left: 12px; bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-p3-fab, .fc-p3-overlay { transition: none; }
+}

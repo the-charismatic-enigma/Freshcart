@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#11120f">
+<title>FreshCart | Shelby Owner Desk</title>
+<link rel="manifest" href="/owner-manifest.json">
+<link rel="icon" href="/owner-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/owner.css">
+</head>
+<body>
+<div class="app-shell">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">F</div>
+            <div>
+                <div class="brand-name">FRESHCART</div>
+                <div class="brand-sub">OWNER OPERATIONS</div>
+            </div>
+        </div>
+
+        <div class="side-label">WORKSPACE</div>
+        <button class="nav-item active" id="ordersNav">
+            <span>▤</span> Order Command
+        </button>
+
+        <div class="sidebar-bottom">
+            <div class="owner-seal">TS</div>
+            <div>
+                <strong>THOMAS SHELBY</strong>
+                <small>DEMO OWNER</small>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <header class="topbar">
+            <div>
+                <div class="eyebrow">FRESHCART / OPERATIONS</div>
+                <h1>Owner Command Centre</h1>
+            </div>
+            <div class="top-actions">
+                <span class="connection" id="connectionState">
+                    <i></i> NOT CONNECTED
+                </span>
+                <button class="outline-btn" id="refreshBtn">↻ Refresh</button>
+                <button class="outline-btn" id="logoutBtn" hidden>Sign out</button>
+            </div>
+        </header>
+
+        <section class="login-screen" id="loginScreen">
+            <div class="login-panel">
+                <div class="login-emblem">TS</div>
+                <div class="eyebrow">FRESHCART PRIVATE ACCESS</div>
+                <h2>Welcome back,<br><span>Mr. Shelby.</span></h2>
+                <p>Enter the administrator key to access the FreshCart order operations desk.</p>
+                <form id="loginForm">
+                    <label for="adminKey">ADMINISTRATOR KEY</label>
+                    <input id="adminKey" type="password" autocomplete="off"
+                        placeholder="Enter your admin key" required>
+                    <button class="gold-btn full-btn" type="submit">Access command centre <span>→</span></button>
+                    <div class="login-error" id="loginError"></div>
+                </form>
+                <div class="security-note">LOCAL DEMO ACCESS · KEY HELD IN MEMORY ONLY</div>
+            </div>
+        </section>
+
+        <section id="dashboard" hidden>
+            <div class="welcome-row">
+                <div>
+                    <div class="eyebrow">EXECUTIVE OVERVIEW</div>
+                    <h2>Good to see you, Thomas.</h2>
+                    <p>Your FreshCart operations at a glance.</p>
+                </div>
+                <div class="date-chip" id="todayLabel">OPERATIONS</div>
+            </div>
+
+            <div class="stats-grid">
+                <article class="stat-card">
+                    <span>TOTAL ORDERS</span>
+                    <strong id="statTotal">0</strong>
+                    <small>All recorded orders</small>
+                </article>
+                <article class="stat-card">
+                    <span>NEW ORDERS</span>
+                    <strong id="statNew">0</strong>
+                    <small>Awaiting confirmation</small>
+                </article>
+                <article class="stat-card">
+                    <span>IN PREPARATION</span>
+                    <strong id="statPreparing">0</strong>
+                    <small>Being prepared</small>
+                </article>
+                <article class="stat-card">
+                    <span>COMPLETED</span>
+                    <strong id="statDelivered">0</strong>
+                    <small>Delivered orders</small>
+                </article>
+            </div>
+
+            <section class="orders-section">
+                <div class="section-heading">
+                    <div>
+                        <div class="eyebrow">ORDER MANAGEMENT</div>
+                        <h2>Order command</h2>
+                    </div>
+                    <span class="live-indicator"><i></i> LIVE POLLING · 10 SEC</span>
+                </div>
+
+                <div class="toolbar">
+                    <input id="searchOrders" type="search"
+                        placeholder="Search order number or customer...">
+                    <select id="statusFilter">
+                        <option value="all">All statuses</option>
+                        <option value="placed">New</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="preparing">Preparing</option>
+                        <option value="dispatched">Dispatched</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+
+                <div class="workspace-grid">
+                    <div class="order-list-panel">
+                        <div class="panel-heading">
+                            <strong>ORDERS</strong>
+                            <span id="orderCount">0 RECORDS</span>
+                        </div>
+                        <div id="orderList" class="order-list">
+                            <div class="empty-state">No orders loaded.</div>
+                        </div>
+                    </div>
+
+                    <div class="detail-panel" id="detailPanel">
+                        <div class="detail-empty">
+                            <div class="detail-symbol">▤</div>
+                            <h3>Select an order</h3>
+                            <p>Order information and available actions will appear here.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="footer">
+                FRESHCART OWNER DESK · CE TECHNOLOGIES
+                <span>DEMONSTRATION ENVIRONMENT</span>
+            </footer>
+        </section>
+    </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/owner.js"></script>
+</body>
+</html>

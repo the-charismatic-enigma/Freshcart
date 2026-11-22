@@ -1,0 +1,18 @@
+{
+  "name": "FreshCart Shelby Owner Desk",
+  "short_name": "FreshCart Owner",
+  "description": "FreshCart order operations command centre",
+  "start_url": "/owner.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#11120f",
+  "theme_color": "#11120f",
+  "icons": [
+    {
+      "src": "/owner-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

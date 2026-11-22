@@ -1,0 +1,1833 @@
+let products = [
+    {id:1,name:"Fresh Strawberries",category:"Berries",price:180,unit:"250g",tag:"BESTSELLER",image:"https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=600&q=80"},
+    {id:2,name:"Sweet Oranges",category:"Citrus",price:90,unit:"1 kg",tag:"FRESH PICK",image:"https://images.unsplash.com/photo-1547514701-42782101795e?w=600&q=80"},
+    {id:3,name:"Fresh Avocados",category:"Exotic",price:140,unit:"2 pcs",tag:"POPULAR",image:"https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=600&q=80"},
+    {id:4,name:"Green Apples",category:"Apples",price:160,unit:"1 kg",tag:"FRESH PICK",image:"https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?w=600&q=80"},
+    {id:5,name:"Fresh Mangoes",category:"Tropical",price:120,unit:"1 kg",tag:"SEASONAL",image:"https://images.unsplash.com/photo-1553279768-865429fa0078?w=600&q=80"},
+    {id:6,name:"Red Grapes",category:"Berries",price:130,unit:"500g",tag:"POPULAR",image:"https://images.unsplash.com/photo-1537640538966-79f369143f8f?w=600&q=80"},
+    {id:7,name:"Fresh Bananas",category:"Tropical",price:60,unit:"1 dozen",tag:"EVERYDAY",image:"https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=600&q=80"},
+    {id:8,name:"Fresh Pineapple",category:"Tropical",price:85,unit:"1 pc",tag:"FRESH PICK",image:"https://images.unsplash.com/photo-1550258987-190a2d41a8ba?w=600&q=80"}
+];
+
+const $ = selector => document.querySelector(selector);
+
+const productGrid = $("#product-grid");
+const cartCount = $("#cart-count");
+const cartOverlay = $("#cart-overlay");
+const cartItems = $("#cart-items");
+const cartTotal = $("#cart-total");
+const cartButton = $(".cart-button");
+const closeCart = $("#close-cart");
+const checkoutButton = $("#checkout-button");
+
+const formatPrice = amount =>
+    new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 0
+    }).format(amount);
+
+function loadSavedCart() {
+    try {
+        const saved = JSON.parse(localStorage.getItem("freshcartCart") || "[]");
+        if (!Array.isArray(saved)) return [];
+
+        return saved
+            .filter(item => products.some(p => p.id === item.id))
+            .map(item => {
+                const product = products.find(p => p.id === item.id);
+                return {
+                    ...product,
+                    quantity: Math.max(1, Math.floor(Number(item.quantity) || 1))
+                };
+            });
+    } catch {
+        return [];
+    }
+}
+
+let cart = loadSavedCart();
+let activeCategory = "All";
+let searchTerm = "";
+let sortMode = "featured";
+
+// FRESHCART_V41_LIVE_CATALOGUE
+async function fcV41LoadProducts() {
+    try {
+        const response = await fetch("/api/products", {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            cache: "no-store"
+        });
+
+        const payload = await response.json();
+
+        if (!response.ok ||
+            payload.success !== true ||
+            !Array.isArray(payload.products)) {
+            throw new Error("Invalid product API response.");
+        }
+
+        const liveProducts = payload.products.map(product => ({
+            ...product,
+            id: Number(product.id),
+            price: Number(product.price),
+            stock: Number(product.stock)
+        }));
+
+        if (!liveProducts.length) {
+            throw new Error("The live product catalogue is empty.");
+        }
+
+        products = liveProducts;
+
+        cart = cart.map(item => {
+            const latest = products.find(
+                product => product.id === Number(item.id)
+            );
+
+            return latest
+                ? { ...latest, quantity: item.quantity }
+                : null;
+        }).filter(Boolean);
+
+        updateCart();
+        displayProducts();
+
+        if (typeof fcV3UpdateWishlistButtons === "function") {
+            fcV3UpdateWishlistButtons();
+        }
+
+        console.log(
+            "FreshCart V4.1: live catalogue loaded.",
+            products.length,
+            "products"
+        );
+
+    } catch (error) {
+        console.error("FreshCart live catalogue error:", error);
+        showToast(
+            "Live catalogue unavailable. Showing demo catalogue."
+        );
+    }
+}
+// END FRESHCART_V41_LIVE_CATALOGUE
+
+
+function installV2Styles() {
+    if ($("#freshcart-v2-styles")) return;
+
+    const style = document.createElement("style");
+    style.id = "freshcart-v2-styles";
+    style.textContent = `
+        .fc-toolbar {
+            margin: 24px 0;
+            display: grid;
+            gap: 15px;
+        }
+        .fc-toolbar-top {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .fc-search {
+            flex: 1 1 220px;
+            min-width: 0;
+            padding: 14px 17px;
+            border: 1px solid #deded5;
+            border-radius: 12px;
+            background: #fff;
+            color: #222;
+            font: inherit;
+            outline: none;
+        }
+        .fc-search:focus {
+            border-color: #477b52;
+            box-shadow: 0 0 0 3px rgba(71,123,82,.12);
+        }
+        .fc-sort {
+            min-width: 175px;
+            padding: 12px;
+            border: 1px solid #deded5;
+            border-radius: 12px;
+            background: #fff;
+            color: #222;
+            font: inherit;
+        }
+        .fc-categories {
+            display: flex;
+            gap: 9px;
+            flex-wrap: wrap;
+        }
+        .fc-category {
+            border: 1px solid #dce3d8;
+            background: #fff;
+            color: #365b3c;
+            border-radius: 30px;
+            padding: 9px 16px;
+            cursor: pointer;
+            font: inherit;
+            transition: .2s;
+        }
+        .fc-category.active,
+        .fc-category:hover {
+            background: #315e3b;
+            border-color: #315e3b;
+            color: white;
+        }
+        .fc-result-count {
+            color: #777;
+            font-size: 13px;
+        }
+        .fc-no-results {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 45px 15px;
+            color: #777;
+        }
+        .fc-toast {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translate(-50%, 20px);
+            background: #244c31;
+            color: white;
+            padding: 13px 22px;
+            border-radius: 30px;
+            opacity: 0;
+            pointer-events: none;
+            transition: .25s;
+            z-index: 99999;
+            box-shadow: 0 8px 25px rgba(0,0,0,.18);
+            font-size: 14px;
+        }
+        .fc-toast.visible {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+        @media(max-width:600px) {
+            .fc-toolbar-top { flex-direction: column; }
+            .fc-sort { width: 100%; }
+            .fc-category { padding: 8px 13px; font-size: 13px; }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function installToolbar() {
+    if ($("#freshcart-toolbar")) return;
+
+    const toolbar = document.createElement("section");
+    toolbar.id = "freshcart-toolbar";
+    toolbar.className = "fc-toolbar";
+
+    toolbar.innerHTML = `
+        <div class="fc-toolbar-top">
+            <input
+                class="fc-search"
+                id="fc-search"
+                type="search"
+                placeholder="Search fresh fruits..."
+                aria-label="Search products"
+            >
+            <select class="fc-sort" id="fc-sort" aria-label="Sort products">
+                <option value="featured">Featured products</option>
+                <option value="low">Price: Low to High</option>
+                <option value="high">Price: High to Low</option>
+                <option value="name">Name: A to Z</option>
+            </select>
+        </div>
+        <div class="fc-categories" id="fc-categories"></div>
+        <div class="fc-result-count" id="fc-result-count" aria-live="polite"></div>
+    `;
+
+    productGrid.parentNode.insertBefore(toolbar, productGrid);
+
+    const categories = ["All", ...new Set(products.map(p => p.category))];
+
+    $("#fc-categories").innerHTML = categories.map(category => `
+        <button
+            type="button"
+            class="fc-category ${category === "All" ? "active" : ""}"
+            data-category="${category}"
+        >${category}</button>
+    `).join("");
+
+    $("#fc-search").addEventListener("input", event => {
+        searchTerm = event.target.value.trim().toLowerCase();
+        displayProducts();
+    });
+
+    $("#fc-sort").addEventListener("change", event => {
+        sortMode = event.target.value;
+        displayProducts();
+    });
+
+    $("#fc-categories").addEventListener("click", event => {
+        const button = event.target.closest("[data-category]");
+        if (!button) return;
+
+        activeCategory = button.dataset.category;
+
+        document.querySelectorAll(".fc-category").forEach(item => {
+            item.classList.toggle("active", item === button);
+        });
+
+        displayProducts();
+    });
+}
+
+let toastTimeout;
+
+function showToast(message) {
+    let toast = $("#fc-toast");
+
+    if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "fc-toast";
+        toast.className = "fc-toast";
+        toast.setAttribute("role", "status");
+        toast.setAttribute("aria-live", "polite");
+        document.body.appendChild(toast);
+    }
+
+    toast.textContent = message;
+    toast.classList.add("visible");
+
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => toast.classList.remove("visible"), 1800);
+}
+
+function displayProducts() {
+    let filtered = products.filter(product => {
+        const matchesCategory =
+            activeCategory === "All" || product.category === activeCategory;
+
+        const matchesSearch =
+            `${product.name} ${product.category} ${product.tag}`
+                .toLowerCase().includes(searchTerm);
+
+        return matchesCategory && matchesSearch;
+    });
+
+    if (sortMode === "low") filtered.sort((a,b) => a.price - b.price);
+    if (sortMode === "high") filtered.sort((a,b) => b.price - a.price);
+    if (sortMode === "name") filtered.sort((a,b) => a.name.localeCompare(b.name));
+
+    $("#fc-result-count").textContent =
+        `Showing ${filtered.length} of ${products.length} products`;
+
+    if (!filtered.length) {
+        productGrid.innerHTML = `
+            <div class="fc-no-results">
+                <h3>No matching fruits found</h3>
+                <p>Try another search or choose a different category.</p>
+                <button class="fc-category" id="fc-reset-search">Show all products</button>
+            </div>
+        `;
+        return;
+    }
+
+    productGrid.innerHTML = filtered.map(product => `
+        <article class="product-card" data-product-detail="${product.id}">
+            <div class="product-image">
+                <img src="${product.image}" alt="${product.name}" loading="lazy">
+                <span class="product-tag">${product.tag}</span><button class="fc-wishlist-heart" type="button" data-wishlist-id="${product.id}" aria-label="Toggle wishlist">♡</button>
+            </div>
+            <div class="product-info">
+                <h3>${product.name}</h3>
+                <p>${product.category} · ${product.unit}</p>
+                <div class="product-bottom">
+                    <span class="product-price">${formatPrice(product.price)}</span>
+                    <button class="add-button" data-product-id="${product.id}">
+                        + Add
+                    </button>
+                </div>
+            </div>
+        </article>
+    `).join("");
+}
+
+function addToCart(id) {
+    const product = products.find(p => p.id === id);
+    if (!product) return;
+
+    const existing = cart.find(item => item.id === id);
+
+    if (existing) {
+        existing.quantity++;
+    } else {
+        cart.push({...product, quantity: 1});
+    }
+
+    updateCart();
+    showToast(`${product.name} added to your bag`);
+}
+
+function changeQuantity(id, amount) {
+    const item = cart.find(p => p.id === id);
+    if (!item) return;
+
+    item.quantity += amount;
+
+    if (item.quantity <= 0) {
+        cart = cart.filter(p => p.id !== id);
+    }
+
+    updateCart();
+}
+
+function updateCart() {
+    const count = cart.reduce((sum,item) => sum + item.quantity, 0);
+    const total = cart.reduce((sum,item) => sum + item.price * item.quantity, 0);
+
+    cartCount.textContent = count;
+    cartTotal.textContent = formatPrice(total);
+
+    localStorage.setItem("freshcartCart", JSON.stringify(cart));
+
+    if (!cart.length) {
+        cartItems.innerHTML = `
+            <div class="empty-cart">
+                <h3>Your bag is empty</h3>
+                <p>Add something fresh!</p>
+            </div>
+        `;
+        return;
+    }
+
+    cartItems.innerHTML = cart.map(item => `
+        <div class="cart-item">
+            <img src="${item.image}" alt="${item.name}">
+            <div class="cart-item-info">
+                <strong>${item.name}</strong>
+                <small>${formatPrice(item.price)} · ${item.unit}</small>
+                <div class="quantity-controls">
+                    <button data-action="minus" data-id="${item.id}" aria-label="Decrease quantity">−</button>
+                    <span>${item.quantity}</span>
+                    <button data-action="plus" data-id="${item.id}" aria-label="Increase quantity">+</button>
+                </div>
+            </div>
+            <strong>${formatPrice(item.price * item.quantity)}</strong>
+        </div>
+    `).join("");
+}
+
+productGrid.addEventListener("click", event => {
+    if (event.target.closest("#fc-reset-search")) {
+        activeCategory = "All";
+        searchTerm = "";
+        $("#fc-search").value = "";
+        document.querySelectorAll(".fc-category").forEach(button => {
+            button.classList.toggle("active", button.dataset.category === "All");
+        });
+        displayProducts();
+        return;
+    }
+
+    const button = event.target.closest("[data-product-id]");
+    if (!button) return;
+
+    addToCart(Number(button.dataset.productId));
+});
+
+cartButton.addEventListener("click", () => {
+    cartOverlay.classList.add("active");
+});
+
+closeCart.addEventListener("click", () => {
+    cartOverlay.classList.remove("active");
+});
+
+cartOverlay.addEventListener("click", event => {
+    if (event.target === cartOverlay) {
+        cartOverlay.classList.remove("active");
+    }
+});
+
+cartItems.addEventListener("click", event => {
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+
+    const id = Number(button.dataset.id);
+    const amount = button.dataset.action === "plus" ? 1 : -1;
+
+    changeQuantity(id, amount);
+});
+
+checkoutButton.addEventListener("click", () => {
+    if (!cart.length) {
+        alert("Your shopping bag is empty!");
+        return;
+    }
+
+    sessionStorage.setItem(
+        "freshcartCheckoutCart",
+        JSON.stringify(cart)
+    );
+
+    window.location.href = "checkout.html";
+});
+
+installV2Styles();
+installToolbar();
+displayProducts();
+updateCart();
+
+console.log("FreshCart V2 initialized successfully.");
+
+// CE_HEADER_SEARCH_FIX
+const headerSearchButton = document.querySelector(".search-button");
+
+if (headerSearchButton) {
+    headerSearchButton.addEventListener("click", () => {
+        const searchInput = document.querySelector("#fc-search");
+
+        if (!searchInput) {
+            console.error("FreshCart search field was not found.");
+            return;
+        }
+
+        searchInput.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+
+        searchInput.focus();
+        searchInput.classList.add("fc-search-highlight");
+    });
+}
+
+// FRESHCART_V3_PRODUCT_EXPERIENCE
+
+const fcV3Descriptions = {
+    1: "Sweet, juicy strawberries selected for a fresh fruit experience.",
+    2: "Bright and refreshing oranges, perfect for everyday enjoyment.",
+    3: "Creamy avocados with a smooth texture and rich flavour.",
+    4: "Crisp green apples with a refreshing bite.",
+    5: "Delicious tropical mangoes, a seasonal fruit favourite.",
+    6: "Fresh red grapes, naturally sweet and easy to enjoy.",
+    7: "Everyday bananas, a convenient fruit for any time.",
+    8: "Fresh pineapple with a vibrant tropical flavour."
+};
+
+function fcV3LoadWishlist() {
+    try {
+        const data = JSON.parse(localStorage.getItem("freshcartWishlist") || "[]");
+        return Array.isArray(data)
+            ? data.filter(id => products.some(p => p.id === Number(id))).map(Number)
+            : [];
+    } catch {
+        return [];
+    }
+}
+
+let fcV3Wishlist = fcV3LoadWishlist();
+let fcV3DetailQuantity = 1;
+
+function fcV3SaveWishlist() {
+    localStorage.setItem("freshcartWishlist", JSON.stringify(fcV3Wishlist));
+    fcV3UpdateWishlistButtons();
+    fcV3UpdateWishlistCount();
+}
+
+function fcV3UpdateWishlistButtons() {
+    document.querySelectorAll("[data-wishlist-id]").forEach(button => {
+        const id = Number(button.dataset.wishlistId);
+        const active = fcV3Wishlist.includes(id);
+
+        button.textContent = active ? "♥" : "♡";
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+    });
+}
+
+function fcV3UpdateWishlistCount() {
+    const button = document.querySelector("#fc-wishlist-open");
+    if (button) {
+        button.textContent = `♥ Wishlist (${fcV3Wishlist.length})`;
+    }
+}
+
+function fcV3ToggleWishlist(id) {
+    if (fcV3Wishlist.includes(id)) {
+        fcV3Wishlist = fcV3Wishlist.filter(item => item !== id);
+        showToast("Removed from wishlist");
+    } else {
+        fcV3Wishlist.push(id);
+        showToast("Added to wishlist ♥");
+    }
+
+    fcV3SaveWishlist();
+
+    if (document.querySelector("#fc-wishlist-modal.active")) {
+        fcV3RenderWishlist();
+    }
+}
+
+function fcV3InstallStyles() {
+    if (document.querySelector("#fc-v3-styles")) return;
+
+    const style = document.createElement("style");
+    style.id = "fc-v3-styles";
+
+    style.textContent = `
+        .product-card {
+            cursor: pointer;
+            position: relative;
+            transition: transform .25s, box-shadow .25s;
+        }
+
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(0,0,0,.09);
+        }
+
+        .fc-wishlist-heart {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 5;
+            width: 39px;
+            height: 39px;
+            border: 0;
+            border-radius: 50%;
+            background: white;
+            color: #355e3c;
+            font-size: 23px;
+            cursor: pointer;
+            box-shadow: 0 3px 12px rgba(0,0,0,.12);
+        }
+
+        .fc-wishlist-heart.active {
+            color: #d94b57;
+        }
+
+        .fc-v3-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100000;
+            background: rgba(15,25,17,.65);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            backdrop-filter: blur(5px);
+        }
+
+        .fc-v3-overlay.active {
+            display: flex;
+            animation: fcV3Fade .2s ease;
+        }
+
+        .fc-v3-modal {
+            position: relative;
+            width: min(760px, 100%);
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #fff;
+            color: #243b29;
+            border-radius: 22px;
+            padding: 26px;
+            box-shadow: 0 25px 80px rgba(0,0,0,.25);
+            animation: fcV3Enter .25s ease;
+        }
+
+        .fc-v3-close {
+            position: absolute;
+            top: 13px;
+            right: 15px;
+            width: 38px;
+            height: 38px;
+            border: 0;
+            border-radius: 50%;
+            background: #f0f2ed;
+            color: #263d2b;
+            font-size: 23px;
+            cursor: pointer;
+            z-index: 2;
+        }
+
+        .fc-v3-product-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 27px;
+            align-items: center;
+        }
+
+        .fc-v3-product-image {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            border-radius: 17px;
+            background: #f2f3ed;
+        }
+
+        .fc-v3-category {
+            color: #638168;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .fc-v3-description {
+            color: #727970;
+            line-height: 1.7;
+        }
+
+        .fc-v3-price {
+            font-size: 27px;
+            font-weight: 800;
+            margin: 16px 0;
+            color: #315e3b;
+        }
+
+        .fc-v3-demo-label {
+            display: inline-block;
+            background: #edf4eb;
+            color: #426a48;
+            border-radius: 20px;
+            padding: 7px 12px;
+            font-size: 12px;
+        }
+
+        .fc-v3-quantity {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .fc-v3-quantity button {
+            width: 36px;
+            height: 36px;
+            border: 1px solid #dce3d8;
+            border-radius: 9px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 19px;
+        }
+
+        .fc-v3-primary {
+            width: 100%;
+            border: 0;
+            padding: 14px;
+            border-radius: 12px;
+            background: #315e3b;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .fc-v3-primary:hover {
+            background: #244b2e;
+            transform: translateY(-1px);
+        }
+
+        .fc-v3-wishlist-list {
+            display: grid;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .fc-v3-wishlist-item {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 11px;
+            border: 1px solid #e9ece5;
+            border-radius: 13px;
+        }
+
+        .fc-v3-wishlist-item img {
+            width: 65px;
+            height: 65px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .fc-v3-wishlist-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .fc-v3-wishlist-info strong,
+        .fc-v3-wishlist-info small {
+            display: block;
+        }
+
+        .fc-v3-wishlist-info small {
+            color: #6e786d;
+            margin-top: 5px;
+        }
+
+        .fc-v3-remove {
+            border: 0;
+            background: #fff0ef;
+            color: #b94747;
+            border-radius: 9px;
+            padding: 9px 11px;
+            cursor: pointer;
+        }
+
+        .fc-v3-empty {
+            text-align: center;
+            padding: 35px 10px;
+            color: #788074;
+        }
+
+        #fc-wishlist-open {
+            border: 1px solid #dce3d8;
+            background: white;
+            color: #315e3b;
+            border-radius: 12px;
+            padding: 12px 16px;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 600;
+        }
+
+        @keyframes fcV3Fade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fcV3Enter {
+            from { opacity: 0; transform: translateY(12px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @media(max-width:600px) {
+            .fc-v3-modal { padding: 20px; }
+            .fc-v3-product-layout { grid-template-columns: 1fr; gap: 16px; }
+            .fc-v3-product-image { max-height: 230px; }
+            .fc-v3-wishlist-item img { width: 52px; height: 52px; }
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+function fcV3CreateModals() {
+    if (document.querySelector("#fc-product-modal")) return;
+
+    document.body.insertAdjacentHTML("beforeend", `
+        <div class="fc-v3-overlay" id="fc-product-modal">
+            <section class="fc-v3-modal" role="dialog" aria-modal="true" aria-label="Product details">
+                <button class="fc-v3-close" data-fc-close="fc-product-modal" aria-label="Close">×</button>
+                <div id="fc-product-modal-content"></div>
+            </section>
+        </div>
+
+        <div class="fc-v3-overlay" id="fc-wishlist-modal">
+            <section class="fc-v3-modal" role="dialog" aria-modal="true" aria-label="Your wishlist">
+                <button class="fc-v3-close" data-fc-close="fc-wishlist-modal" aria-label="Close">×</button>
+                <h2>Your Wishlist ♥</h2>
+                <p class="fc-v3-description">Your saved FreshCart favourites.</p>
+                <div class="fc-v3-wishlist-list" id="fc-v3-wishlist-list"></div>
+            </section>
+        </div>
+    `);
+}
+
+function fcV3OpenProduct(id) {
+    const product = products.find(item => item.id === Number(id));
+    if (!product) return;
+
+    fcV3DetailQuantity = 1;
+
+    const content = document.querySelector("#fc-product-modal-content");
+
+    content.innerHTML = `
+        <div class="fc-v3-product-layout">
+            <img class="fc-v3-product-image" src="${product.image}" alt="${product.name}">
+            <div>
+                <span class="fc-v3-category">${product.category}</span>
+                <h2>${product.name}</h2>
+                <p class="fc-v3-description">${fcV3Descriptions[product.id] || "Explore this FreshCart fruit selection."}</p>
+                <span class="fc-v3-demo-label">Sample demo product</span>
+                <div class="fc-v3-price">${formatPrice(product.price)} <small style="font-size:13px;font-weight:400">/ ${product.unit}</small></div>
+                <div class="fc-v3-quantity">
+                    <button type="button" id="fc-v3-minus">−</button>
+                    <strong id="fc-v3-quantity-value">1</strong>
+                    <button type="button" id="fc-v3-plus">+</button>
+                </div>
+                <button class="fc-v3-primary" id="fc-v3-add">Add to bag</button>
+                <button class="fc-v3-primary" style="margin-top:9px;background:#edf3eb;color:#315e3b" id="fc-v3-favourite">
+                    ${fcV3Wishlist.includes(product.id) ? "♥ Saved to wishlist" : "♡ Add to wishlist"}
+                </button>
+            </div>
+        </div>
+    `;
+
+    document.querySelector("#fc-product-modal").classList.add("active");
+
+    const quantityValue = document.querySelector("#fc-v3-quantity-value");
+
+    document.querySelector("#fc-v3-minus").addEventListener("click", () => {
+        fcV3DetailQuantity = Math.max(1, fcV3DetailQuantity - 1);
+        quantityValue.textContent = fcV3DetailQuantity;
+    });
+
+    document.querySelector("#fc-v3-plus").addEventListener("click", () => {
+        fcV3DetailQuantity = Math.min(99, fcV3DetailQuantity + 1);
+        quantityValue.textContent = fcV3DetailQuantity;
+    });
+
+    document.querySelector("#fc-v3-add").addEventListener("click", () => {
+        for (let i = 0; i < fcV3DetailQuantity; i++) {
+            addToCart(product.id);
+        }
+
+        document.querySelector("#fc-product-modal").classList.remove("active");
+    });
+
+    document.querySelector("#fc-v3-favourite").addEventListener("click", () => {
+        fcV3ToggleWishlist(product.id);
+        document.querySelector("#fc-v3-favourite").textContent =
+            fcV3Wishlist.includes(product.id)
+                ? "♥ Saved to wishlist"
+                : "♡ Add to wishlist";
+    });
+}
+
+function fcV3RenderWishlist() {
+    const list = document.querySelector("#fc-v3-wishlist-list");
+    if (!list) return;
+
+    const saved = products.filter(product => fcV3Wishlist.includes(product.id));
+
+    if (!saved.length) {
+        list.innerHTML = `
+            <div class="fc-v3-empty">
+                <h3>Your wishlist is empty</h3>
+                <p>Tap the heart on a fruit to save it here.</p>
+            </div>
+        `;
+        return;
+    }
+
+    list.innerHTML = saved.map(product => `
+        <div class="fc-v3-wishlist-item">
+            <img src="${product.image}" alt="${product.name}">
+            <div class="fc-v3-wishlist-info">
+                <strong>${product.name}</strong>
+                <small>${formatPrice(product.price)} · ${product.unit}</small>
+            </div>
+            <button class="fc-v3-remove" data-wishlist-remove="${product.id}">Remove</button>
+        </div>
+    `).join("");
+}
+
+function fcV3OpenWishlist() {
+    fcV3RenderWishlist();
+    document.querySelector("#fc-wishlist-modal").classList.add("active");
+}
+
+function fcV3InstallEvents() {
+    if (document.querySelector("#fc-wishlist-open")) return;
+
+    const toolbar = document.querySelector(".fc-toolbar-top");
+
+    if (toolbar) {
+        const wishlistButton = document.createElement("button");
+        wishlistButton.type = "button";
+        wishlistButton.id = "fc-wishlist-open";
+        toolbar.appendChild(wishlistButton);
+        wishlistButton.addEventListener("click", fcV3OpenWishlist);
+    }
+
+    productGrid.addEventListener("click", event => {
+        const heart = event.target.closest("[data-wishlist-id]");
+
+        if (heart) {
+            event.preventDefault();
+            event.stopPropagation();
+            fcV3ToggleWishlist(Number(heart.dataset.wishlistId));
+            return;
+        }
+
+        const card = event.target.closest("[data-product-detail]");
+
+        if (card && !event.target.closest("[data-product-id]")) {
+            fcV3OpenProduct(Number(card.dataset.productDetail));
+        }
+    });
+
+    document.addEventListener("click", event => {
+        const closeButton = event.target.closest("[data-fc-close]");
+
+        if (closeButton) {
+            document.getElementById(closeButton.dataset.fcClose)?.classList.remove("active");
+            return;
+        }
+
+        const overlay = event.target.classList.contains("fc-v3-overlay")
+            ? event.target
+            : null;
+
+        if (overlay) overlay.classList.remove("active");
+
+        const removeButton = event.target.closest("[data-wishlist-remove]");
+
+        if (removeButton) {
+            fcV3ToggleWishlist(Number(removeButton.dataset.wishlistRemove));
+            return;
+        }
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            document.querySelectorAll(".fc-v3-overlay.active").forEach(modal => {
+                modal.classList.remove("active");
+            });
+        }
+    });
+
+    const observer = new MutationObserver(() => {
+        fcV3UpdateWishlistButtons();
+    });
+
+    observer.observe(productGrid, { childList: true });
+
+    fcV3UpdateWishlistButtons();
+    fcV3UpdateWishlistCount();
+}
+
+fcV3InstallStyles();
+fcV3CreateModals();
+fcV3InstallEvents();
+
+console.log("FreshCart V3 Product Experience initialized.");
+fcV41LoadProducts();
+
+// FRESHCART_V42_CUSTOMER_AUTH
+(() => {
+    const navActions = document.querySelector(".nav-actions");
+
+    if (!navActions) {
+        console.error("FreshCart account UI: navbar not found.");
+        return;
+    }
+
+    const style = document.createElement("style");
+    style.id = "fc-v42-auth-styles";
+    style.textContent = `
+        .fc-auth-button {
+            border: 1px solid #dce6da;
+            background: #fff;
+            color: #17432e;
+            border-radius: 24px;
+            padding: 11px 16px;
+            font: 600 12px "DM Sans", sans-serif;
+            cursor: pointer;
+            transition: .2s ease;
+            max-width: 145px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .fc-auth-button:hover {
+            background: #edf4e9;
+            transform: translateY(-1px);
+        }
+        .fc-auth-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10050;
+            background: rgba(12, 30, 20, .62);
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            backdrop-filter: blur(5px);
+        }
+        .fc-auth-overlay.active { display: flex; }
+        .fc-auth-card {
+            width: 100%;
+            max-width: 430px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #fffdf8;
+            border-radius: 22px;
+            padding: 30px;
+            box-shadow: 0 24px 80px rgba(0,0,0,.2);
+            position: relative;
+            animation: fcAuthEnter .22s ease;
+        }
+        @keyframes fcAuthEnter {
+            from { opacity: 0; transform: translateY(12px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .fc-auth-close {
+            position: absolute;
+            right: 17px;
+            top: 14px;
+            border: 0;
+            background: transparent;
+            font-size: 26px;
+            color: #657267;
+            cursor: pointer;
+        }
+        .fc-auth-card h2 {
+            color: #17432e;
+            font: 700 27px "Playfair Display", serif;
+            margin: 4px 0 7px;
+        }
+        .fc-auth-subtitle {
+            color: #788078;
+            font-size: 13px;
+            margin: 0 0 22px;
+        }
+        .fc-auth-form {
+            display: grid;
+            gap: 13px;
+        }
+        .fc-auth-form label {
+            display: grid;
+            gap: 6px;
+            color: #455448;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .fc-auth-form input {
+            box-sizing: border-box;
+            width: 100%;
+            border: 1px solid #dce4d9;
+            border-radius: 10px;
+            padding: 13px;
+            background: white;
+            color: #24382a;
+            font: 14px "DM Sans", sans-serif;
+            outline: none;
+        }
+        .fc-auth-form input:focus {
+            border-color: #6c995d;
+            box-shadow: 0 0 0 3px rgba(108,153,93,.12);
+        }
+        .fc-auth-submit, .fc-auth-logout {
+            border: 0;
+            border-radius: 24px;
+            padding: 14px 18px;
+            background: #17432e;
+            color: white;
+            font: 700 13px "DM Sans", sans-serif;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        .fc-auth-submit:disabled { opacity: .6; cursor: wait; }
+        .fc-auth-switch {
+            border: 0;
+            background: transparent;
+            color: #477a43;
+            font: 600 12px "DM Sans", sans-serif;
+            cursor: pointer;
+            padding: 10px;
+        }
+        .fc-auth-message {
+            min-height: 18px;
+            color: #a33c32;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .fc-auth-message.success { color: #347445; }
+        .fc-auth-signed {
+            display: none;
+            text-align: center;
+            padding-top: 12px;
+        }
+        .fc-auth-avatar {
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 15px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: #eaf2e5;
+            color: #17432e;
+            font-size: 25px;
+        }
+        .fc-auth-signed p {
+            color: #788078;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+        .fc-auth-logout {
+            background: #f0eee8;
+            color: #465448;
+            width: 100%;
+            margin-top: 18px;
+        }
+        @media (max-width: 700px) {
+            .fc-auth-button { padding: 10px 12px; max-width: 100px; }
+            .fc-auth-card { padding: 25px 20px; }
+        }
+        @media (max-width: 380px) {
+            .fc-auth-button { font-size: 11px; padding: 9px; }
+        }
+    `;
+    document.head.appendChild(style);
+
+    const accountButton = document.createElement("button");
+    accountButton.type = "button";
+    accountButton.className = "fc-auth-button";
+    accountButton.textContent = "Sign in";
+    accountButton.setAttribute("aria-label", "Customer account");
+    navActions.insertBefore(accountButton, navActions.querySelector(".cart-button"));
+
+    const overlay = document.createElement("div");
+    overlay.className = "fc-auth-overlay";
+    overlay.id = "fc-auth-overlay";
+
+    overlay.innerHTML = `
+        <section class="fc-auth-card" role="dialog"
+            aria-modal="true" aria-labelledby="fc-auth-title">
+            <button type="button" class="fc-auth-close"
+                id="fc-auth-close" aria-label="Close">&times;</button>
+
+            <div id="fc-auth-forms">
+                <h2 id="fc-auth-title">Welcome to FreshCart</h2>
+                <p class="fc-auth-subtitle" id="fc-auth-subtitle">
+                    Sign in to continue your fresh shopping experience.
+                </p>
+
+                <form class="fc-auth-form" id="fc-login-form">
+                    <label>Email address
+                        <input name="email" type="email"
+                            maxlength="160" autocomplete="email" required>
+                    </label>
+                    <label>Password
+                        <input name="password" type="password"
+                            autocomplete="current-password" required>
+                    </label>
+                    <div class="fc-auth-message" id="fc-login-message"
+                        role="status"></div>
+                    <button class="fc-auth-submit" type="submit">
+                        Sign in
+                    </button>
+                    <button class="fc-auth-switch" type="button"
+                        id="fc-show-register">
+                        New here? Create an account
+                    </button>
+                </form>
+
+                <form class="fc-auth-form" id="fc-register-form"
+                    style="display:none">
+                    <label>Your name
+                        <input name="name" type="text"
+                            minlength="2" maxlength="80"
+                            autocomplete="name" required>
+                    </label>
+                    <label>Email address
+                        <input name="email" type="email"
+                            maxlength="160" autocomplete="email" required>
+                    </label>
+                    <label>Password
+                        <input name="password" type="password"
+                            minlength="10" maxlength="128"
+                            autocomplete="new-password" required>
+                    </label>
+                    <div class="fc-auth-message" id="fc-register-message"
+                        role="status"></div>
+                    <button class="fc-auth-submit" type="submit">
+                        Create account
+                    </button>
+                    <button class="fc-auth-switch" type="button"
+                        id="fc-show-login">
+                        Already registered? Sign in
+                    </button>
+                </form>
+            </div>
+
+            <div class="fc-auth-signed" id="fc-auth-signed">
+                <div class="fc-auth-avatar">✓</div>
+                <h2>You're signed in</h2>
+                <p id="fc-auth-customer-name"></p>
+                <p id="fc-auth-customer-email"></p>
+                <button type="button" class="fc-auth-logout"
+                    id="fc-auth-logout">Sign out</button>
+            </div>
+        </section>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const tokenKey = "freshcartAuthToken";
+    let customer = null;
+
+    const loginForm = document.getElementById("fc-login-form");
+    const registerForm = document.getElementById("fc-register-form");
+    const formsPanel = document.getElementById("fc-auth-forms");
+    const signedPanel = document.getElementById("fc-auth-signed");
+
+    // FreshCart customer order-history shortcut
+    const myOrdersLink = document.createElement("a");
+    myOrdersLink.id = "fc-my-orders-link";
+    myOrdersLink.className = "fc-my-orders-link";
+    myOrdersLink.href = "/orders.html";
+    myOrdersLink.textContent = "View my orders \u2192";
+
+    const logoutButton = document.getElementById("fc-auth-logout");
+    signedPanel.insertBefore(myOrdersLink, logoutButton);
+
+    const myOrdersStyle = document.createElement("style");
+    myOrdersStyle.textContent = `
+        .fc-my-orders-link {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            margin: 20px 0 12px;
+            padding: 14px 18px;
+            border: 1px solid #d9c18a;
+            border-radius: 24px;
+            background: #202b22;
+            color: #f5e6bd;
+            font-weight: 700;
+            font-size: 14px;
+            text-align: center;
+            text-decoration: none;
+            transition: background .2s ease, transform .2s ease;
+        }
+        .fc-my-orders-link:hover {
+            background: #314334;
+            transform: translateY(-1px);
+        }
+    `;
+    document.head.appendChild(myOrdersStyle);
+
+    function setMode(mode) {
+        const registering = mode === "register";
+
+        loginForm.style.display = registering ? "none" : "grid";
+        registerForm.style.display = registering ? "grid" : "none";
+
+        document.getElementById("fc-auth-title").textContent =
+            registering ? "Create your account" : "Welcome to FreshCart";
+
+        document.getElementById("fc-auth-subtitle").textContent =
+            registering
+                ? "Join FreshCart for a simpler shopping experience."
+                : "Sign in to continue your fresh shopping experience.";
+
+        document.getElementById("fc-login-message").textContent = "";
+        document.getElementById("fc-register-message").textContent = "";
+    }
+
+    function setMessage(id, message, success = false) {
+        const element = document.getElementById(id);
+        element.textContent = message;
+        element.classList.toggle("success", success);
+    }
+
+    function renderAccount() {
+        if (customer) {
+            const firstName = String(customer.name || "Account").split(" ")[0];
+            accountButton.textContent = "Hi, " + firstName;
+            formsPanel.style.display = "none";
+            signedPanel.style.display = "block";
+            document.getElementById("fc-auth-customer-name").textContent =
+                customer.name || "Customer";
+            document.getElementById("fc-auth-customer-email").textContent =
+                customer.email || "";
+        } else {
+            accountButton.textContent = "Sign in";
+            formsPanel.style.display = "block";
+            signedPanel.style.display = "none";
+        }
+    }
+
+    function openModal() {
+        renderAccount();
+        setMode("login");
+        overlay.classList.add("active");
+    }
+
+    function closeModal() {
+        overlay.classList.remove("active");
+    }
+
+    async function apiRequest(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: {
+                Accept: "application/json",
+                ...(options.body ? { "Content-Type": "application/json" } : {}),
+                ...(options.headers || {})
+            }
+        });
+
+        let payload;
+        try {
+            payload = await response.json();
+        } catch {
+            throw new Error("The server returned an unreadable response.");
+        }
+
+        if (!response.ok || payload.success !== true) {
+            throw new Error(payload.error || "The request could not be completed.");
+        }
+
+        return payload;
+    }
+
+    function acceptSession(payload) {
+        if (!payload.token || !payload.customer) {
+            throw new Error("The server did not return a valid customer session.");
+        }
+
+        sessionStorage.setItem(tokenKey, payload.token);
+        customer = payload.customer;
+        renderAccount();
+        closeModal();
+    }
+
+    loginForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        if (!loginForm.reportValidity()) return;
+
+        const submit = loginForm.querySelector(".fc-auth-submit");
+        const data = Object.fromEntries(new FormData(loginForm).entries());
+
+        submit.disabled = true;
+        submit.textContent = "Signing in...";
+        setMessage("fc-login-message", "");
+
+        try {
+            const result = await apiRequest("/api/auth/login", {
+                method: "POST",
+                body: JSON.stringify(data)
+            });
+
+            acceptSession(result);
+        } catch (error) {
+            setMessage("fc-login-message", error.message);
+        } finally {
+            submit.disabled = false;
+            submit.textContent = "Sign in";
+        }
+    });
+
+    registerForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        if (!registerForm.reportValidity()) return;
+
+        const submit = registerForm.querySelector(".fc-auth-submit");
+        const data = Object.fromEntries(new FormData(registerForm).entries());
+
+        submit.disabled = true;
+        submit.textContent = "Creating account...";
+        setMessage("fc-register-message", "");
+
+        try {
+            const result = await apiRequest("/api/auth/register", {
+                method: "POST",
+                body: JSON.stringify(data)
+            });
+
+            acceptSession(result);
+        } catch (error) {
+            setMessage("fc-register-message", error.message);
+        } finally {
+            submit.disabled = false;
+            submit.textContent = "Create account";
+        }
+    });
+
+    document.getElementById("fc-show-register").addEventListener(
+        "click", () => setMode("register")
+    );
+
+    document.getElementById("fc-show-login").addEventListener(
+        "click", () => setMode("login")
+    );
+
+    document.getElementById("fc-auth-close").addEventListener(
+        "click", closeModal
+    );
+
+    accountButton.addEventListener("click", openModal);
+
+    overlay.addEventListener("click", event => {
+        if (event.target === overlay) closeModal();
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeModal();
+    });
+
+    document.getElementById("fc-auth-logout").addEventListener("click", () => {
+        sessionStorage.removeItem(tokenKey);
+        customer = null;
+        loginForm.reset();
+        registerForm.reset();
+        renderAccount();
+        setMode("login");
+        closeModal();
+    });
+
+    async function restoreSession() {
+        const token = sessionStorage.getItem(tokenKey);
+
+        if (!token) {
+            renderAccount();
+            return;
+        }
+
+        try {
+            const result = await apiRequest("/api/auth/me", {
+                method: "GET",
+                headers: { Authorization: "Bearer " + token }
+            });
+
+            customer = result.customer;
+        } catch (error) {
+            sessionStorage.removeItem(tokenKey);
+            customer = null;
+            console.info("FreshCart session expired or unavailable.");
+        }
+
+        renderAccount();
+    }
+
+    renderAccount();
+    restoreSession();
+
+    console.log("FreshCart V4.2 customer authentication initialized.");
+})();
+// END FRESHCART_V42_CUSTOMER_AUTH
+
+
+// ==========================================
+// FRESHCART CUSTOMER ORDERS V7
+// Integrated storefront order history
+// ==========================================
+
+(() => {
+    "use strict";
+
+    const main = document.querySelector("main");
+    const section = document.getElementById("fc-customer-orders-v7");
+
+    if (!main || !section) {
+        console.error("FreshCart V7: storefront orders section unavailable.");
+        return;
+    }
+
+    const tokenKey = "freshcartAuthToken";
+    const list = document.getElementById("fc-orders-list");
+    const message = document.getElementById("fc-orders-message");
+
+    const totalCount = document.getElementById("fc-orders-total");
+    const activeCount = document.getElementById("fc-orders-active");
+    const deliveredCount = document.getElementById("fc-orders-delivered");
+
+    const steps = [
+        "placed",
+        "confirmed",
+        "preparing",
+        "dispatched",
+        "delivered"
+    ];
+
+    let refreshTimer = null;
+    let loading = false;
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[char]);
+    }
+
+    function money(value) {
+        return "\u20B9" + Number(value || 0).toLocaleString("en-IN", {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function formatDate(value) {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return "Date unavailable";
+        }
+
+        return date.toLocaleString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            hour: "numeric",
+            minute: "2-digit"
+        });
+    }
+
+    function normalStatus(value) {
+        return String(value || "placed")
+            .toLowerCase()
+            .replace(/[\s_-]/g, "");
+    }
+
+    function addressText(value) {
+        if (!value) return "Delivery address unavailable";
+
+        if (typeof value === "string") {
+            return value;
+        }
+
+        if (typeof value === "object") {
+            return Object.values(value)
+                .filter(item => typeof item === "string" && item.trim())
+                .join(", ") || "Delivery address unavailable";
+        }
+
+        return "Delivery address unavailable";
+    }
+
+    function timeline(status) {
+        const current = normalStatus(status);
+
+        if (current === "cancelled") {
+            return `
+                <div class="fc-order-status cancelled">Cancelled</div>
+            `;
+        }
+
+        const index = Math.max(0, steps.indexOf(current));
+
+        return `
+            <div class="fc-order-timeline">
+                ${steps.map((step, i) => `
+                    <div class="fc-order-step ${i <= index ? "completed" : ""}">
+                        ${step.charAt(0).toUpperCase() + step.slice(1)}
+                    </div>
+                `).join("")}
+            </div>
+        `;
+    }
+
+    function orderCard(order) {
+        const status = normalStatus(order.status);
+        const cancelled = status === "cancelled";
+
+        const items = Array.isArray(order.items) ? order.items : [];
+
+        const itemHTML = items.length
+            ? items.map(item => `
+                <div class="fc-order-item">
+                    <span>
+                        ${escapeHTML(item.product_name)}
+                        \u00D7 ${escapeHTML(item.quantity)}
+                    </span>
+                    <strong>${money(Number(item.unit_price) * Number(item.quantity))}</strong>
+                </div>
+            `).join("")
+            : `<div class="fc-order-item">Order item details unavailable.</div>`;
+
+        return `
+            <article class="fc-order-card">
+                <div class="fc-order-top">
+                    <div>
+                        <div class="fc-order-number">
+                            ${escapeHTML(order.order_number || "FreshCart order")}
+                        </div>
+                        <div class="fc-order-date">
+                            Ordered ${formatDate(order.created_at)}
+                        </div>
+                    </div>
+                    <span class="fc-order-status ${cancelled ? "cancelled" : ""}">
+                        ${escapeHTML(order.status || "placed")}
+                    </span>
+                </div>
+
+                ${timeline(order.status)}
+
+                <div class="fc-order-items">
+                    ${itemHTML}
+                </div>
+
+                <div class="fc-order-bottom">
+                    <div class="fc-order-address">
+                        <strong>Delivery address</strong><br>
+                        ${escapeHTML(addressText(order.delivery_address))}
+                    </div>
+                    <div class="fc-order-total">
+                        ${money(order.total)}
+                    </div>
+                </div>
+            </article>
+        `;
+    }
+
+    async function loadOrders() {
+        if (loading) return;
+
+        const token = sessionStorage.getItem(tokenKey);
+
+        if (!token) {
+            totalCount.textContent = "\u2014";
+            activeCount.textContent = "\u2014";
+            deliveredCount.textContent = "\u2014";
+
+            message.innerHTML = `
+                <strong>Sign in to view your orders.</strong><br>
+                Your order history will appear here.
+                <br>
+                <button type="button" class="fc-orders-signin"
+                    id="fc-orders-signin">Sign in to FreshCart</button>
+            `;
+
+            list.innerHTML = "";
+
+            const signIn = document.getElementById("fc-orders-signin");
+            if (signIn) {
+                signIn.addEventListener("click", () => {
+                    const account = document.querySelector(".fc-auth-button");
+                    if (account) account.click();
+                });
+            }
+
+            return;
+        }
+
+        loading = true;
+        message.textContent = "Loading your orders...";
+
+        try {
+            const response = await fetch("/api/orders", {
+                method: "GET",
+                headers: {
+                    Accept: "application/json",
+                    Authorization: "Bearer " + token
+                },
+                cache: "no-store"
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Unable to load orders.");
+            }
+
+            const orders = Array.isArray(result.orders) ? result.orders : [];
+
+            totalCount.textContent = orders.length;
+
+            activeCount.textContent = orders.filter(order => {
+                const status = normalStatus(order.status);
+                return status !== "delivered" && status !== "cancelled";
+            }).length;
+
+            deliveredCount.textContent = orders.filter(order =>
+                normalStatus(order.status) === "delivered"
+            ).length;
+
+            if (!orders.length) {
+                message.textContent = "You haven't placed any orders yet.";
+                list.innerHTML = "";
+                return;
+            }
+
+            message.textContent = "Showing " + orders.length +
+                (orders.length === 1 ? " order." : " orders.");
+
+            list.innerHTML = orders.map(orderCard).join("");
+
+        } catch (error) {
+            message.textContent = error.message ||
+                "Something went wrong while loading your orders.";
+            list.innerHTML = "";
+        } finally {
+            loading = false;
+        }
+    }
+
+    function showOrders(event) {
+        if (event) event.preventDefault();
+
+        main.classList.add("fc-orders-mode");
+        section.style.display = "block";
+
+        history.replaceState(null, "", "#my-orders");
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        loadOrders();
+
+        if (refreshTimer) clearInterval(refreshTimer);
+
+        refreshTimer = setInterval(() => {
+            if (main.classList.contains("fc-orders-mode")) {
+                loadOrders();
+            }
+        }, 20000);
+    }
+
+    function showShop() {
+        main.classList.remove("fc-orders-mode");
+        section.style.display = "none";
+
+        history.replaceState(
+            null,
+            "",
+            window.location.pathname + window.location.search
+        );
+
+        if (refreshTimer) {
+            clearInterval(refreshTimer);
+            refreshTimer = null;
+        }
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Main customer navigation
+    const navLinks = document.querySelector(".nav-links");
+
+    if (navLinks) {
+        navLinks.addEventListener("click", function(event) {
+            const link = event.target.closest("a[href^='#']");
+            if (!link || link.getAttribute("href") === "#my-orders") return;
+            if (main.classList.contains("fc-orders-mode")) showShop();
+        });
+    }
+    if (navLinks) {
+        const navLink = document.createElement("a");
+        navLink.id = "fc-orders-nav-link";
+        navLink.href = "#my-orders";
+        navLink.textContent = "My Orders";
+        navLink.addEventListener("click", showOrders);
+        navLinks.appendChild(navLink);
+    }
+
+    // Existing account-panel shortcut
+    const accountLink = document.getElementById("fc-my-orders-link");
+
+    if (accountLink) {
+        accountLink.href = "#my-orders";
+        accountLink.addEventListener("click", showOrders);
+    }
+
+    document.getElementById("fc-orders-back")
+        .addEventListener("click", showShop);
+
+    document.getElementById("fc-orders-refresh")
+        .addEventListener("click", loadOrders);
+
+    // Support direct opening with #my-orders
+    if (window.location.hash === "#my-orders") {
+        showOrders();
+    }
+
+    console.log("FreshCart Customer Orders V7 initialized.");
+})();
+
+// END FRESHCART CUSTOMER ORDERS V7

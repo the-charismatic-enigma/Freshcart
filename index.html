@@ -1,0 +1,296 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#123d2b">
+
+    <title>FreshCart — Freshness Delivered</title>
+
+    <meta name="description" content="Discover fresh fruits and vegetables at FreshCart. Quality produce, delivered to your doorstep.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="customer-account-v8.css">
+  <link rel="stylesheet" href="freshcart-v9.css">
+  <link rel="stylesheet" href="freshcart-v9-part3.css">
+  <link rel="stylesheet" href="orbit-v10.css">
+</head>
+
+<body>
+
+    <!-- Announcement -->
+    <div class="announcement">
+        <p>🌿 Freshness you can taste. Quality you can trust.</p>
+    </div>
+
+    <!-- Navigation -->
+    <header class="navbar">
+        <a href="#" class="logo">
+            <span class="logo-icon">✳</span>
+            <span>fresh<span class="logo-green">cart.</span></span>
+        </a>
+
+        <nav class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#categories">Categories</a>
+            <a href="#products">Shop</a>
+            <a href="#about">Our Story</a>
+        </nav>
+
+        <div class="nav-actions">
+            <button class="search-button" aria-label="Search">⌕</button>
+            <button class="cart-button" aria-label="Shopping cart">
+                Bag <span id="cart-count">0</span>
+            </button>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- Hero -->
+        <section class="hero" id="home">
+
+            <div class="hero-content">
+                <span class="eyebrow">NATURE'S BEST, DELIVERED</span>
+
+                <h1>
+                    Eat fresh.<br>
+                    Live <span>better.</span>
+                </h1>
+
+                <p>
+                    Handpicked goodness, straight from nature
+                    to your doorstep. Make every bite count.
+                </p>
+
+                <div class="hero-actions">
+                    <a href="#products" class="primary-button">
+                        Explore Fresh Picks <span>↗</span>
+                    </a>
+                    <a href="#about" class="text-button">Discover our story →</a>
+                </div>
+
+                <div class="hero-note">
+                    <span class="note-icon">✓</span>
+                    Fresh picks. Carefully selected. Every day.
+                </div>
+            </div>
+
+            <div class="hero-image">
+                <img
+                    src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=1100&q=85"
+                    alt="A colourful selection of fresh fruits"
+                >
+
+                <div class="floating-card">
+                    <span class="floating-icon">🍊</span>
+                    <div>
+                        <strong>Pure goodness</strong>
+                        <small>Nature's finest selection</small>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Benefits -->
+        <section class="benefits">
+            <div class="benefit">
+                <span>🌱</span>
+                <div>
+                    <strong>Fresh Selection</strong>
+                    <small>Carefully picked produce</small>
+                </div>
+            </div>
+
+            <div class="benefit">
+                <span>🚚</span>
+                <div>
+                    <strong>Quick Delivery</strong>
+                    <small>Freshness at your door</small>
+                </div>
+            </div>
+
+            <div class="benefit">
+                <span>♡</span>
+                <div>
+                    <strong>Quality First</strong>
+                    <small>Goodness in every order</small>
+                </div>
+            </div>
+        </section>
+
+        <!-- Categories -->
+        <section class="section categories-section" id="categories">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">EXPLORE OUR COLLECTION</span>
+                    <h2>Shop by <span>category.</span></h2>
+                </div>
+                <a href="#products" class="view-link">View everything ↗</a>
+            </div>
+
+            <div class="category-grid">
+
+                <a href="#products" class="category-card">
+                    <img src="https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=500&q=80" alt="Fresh fruits">
+                    <div>
+                        <h3>Fresh Fruits</h3>
+                        <span>Explore collection →</span>
+                    </div>
+                </a>
+
+                <a href="#products" class="category-card">
+                    <img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500&q=80" alt="Fresh vegetables">
+                    <div>
+                        <h3>Vegetables</h3>
+                        <span>Explore collection →</span>
+                    </div>
+                </a>
+
+                <a href="#products" class="category-card">
+                    <img src="https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=500&q=80" alt="Healthy greens">
+                    <div>
+                        <h3>Healthy Greens</h3>
+                        <span>Explore collection →</span>
+                    </div>
+                </a>
+
+            </div>
+        </section>
+
+        <!-- Products -->
+        <section class="section products-section" id="products">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">A LITTLE SOMETHING FRESH</span>
+                    <h2>Our fresh <span>picks.</span></h2>
+                </div>
+                <span class="product-caption">Handpicked for your everyday goodness.</span>
+            </div>
+
+            <div class="product-grid" id="product-grid">
+                <!-- Products will be added using JavaScript -->
+            </div>
+        </section>
+
+        <!-- Story -->
+        <section class="story-section" id="about">
+            <div class="story-image">
+                <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=1000&q=85" alt="Fresh produce at a market">
+            </div>
+
+            <div class="story-content">
+                <span class="eyebrow">A FRESHER WAY TO LIVE</span>
+                <h2>Good food.<br><span>Better days.</span></h2>
+                <p>
+                    We believe that fresh food makes everyday life better.
+                    That's why we're bringing carefully selected produce
+                    closer to your home.
+                </p>
+                <a href="#products" class="primary-button">
+                    Find your favourites ↗
+                </a>
+            </div>
+        </section>
+
+    
+        <!-- FRESHCART CUSTOMER ORDERS V7 -->
+        <section id="fc-customer-orders-v7" class="section">
+            <div class="fc-orders-heading">
+                <div>
+                    <span class="fc-orders-eyebrow">YOUR FRESHCART ACCOUNT</span>
+                    <h2>My <span>Orders</span></h2>
+                    <p>Every order, every update, all in one place.</p>
+                </div>
+                <button type="button" id="fc-orders-back" class="fc-orders-back">
+                    &#8592; Back to Shop
+                </button>
+            </div>
+
+            <div class="fc-orders-summary">
+                <div class="fc-orders-stat">
+                    <span>Total orders</span>
+                    <strong id="fc-orders-total">&#8212;</strong>
+                </div>
+                <div class="fc-orders-stat">
+                    <span>In progress</span>
+                    <strong id="fc-orders-active">&#8212;</strong>
+                </div>
+                <div class="fc-orders-stat">
+                    <span>Delivered</span>
+                    <strong id="fc-orders-delivered">&#8212;</strong>
+                </div>
+            </div>
+
+            <div class="fc-orders-toolbar">
+                <div>
+                    <h3>Your order history</h3>
+                    <p>Track the latest status of your purchases.</p>
+                </div>
+                <button type="button" id="fc-orders-refresh">
+                    &#8635; Refresh
+                </button>
+            </div>
+
+            <div id="fc-orders-message" class="fc-orders-message">
+                Loading your orders...
+            </div>
+
+            <div id="fc-orders-list" class="fc-orders-list"></div>
+        </section>
+        <!-- END FRESHCART CUSTOMER ORDERS V7 -->
+
+</main>
+
+<!-- Shopping Cart Drawer -->
+<div class="cart-overlay" id="cart-overlay">
+    <div class="cart-panel">
+        <div class="cart-header">
+            <h2>Your Shopping Bag</h2>
+            <button id="close-cart" aria-label="Close cart">✕</button>
+        </div>
+
+        <div id="cart-items"></div>
+
+        <div class="cart-summary">
+            <div class="cart-total">
+                <span>Total</span>
+                <strong id="cart-total">₹0</strong>
+            </div>
+            <button id="checkout-button">Proceed to Checkout →</button>
+        </div>
+    </div>
+</div>
+
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-top">
+            <a href="#" class="logo footer-logo">
+                <span class="logo-icon">✳</span>
+                <span>fresh<span class="logo-green">cart.</span></span>
+            </a>
+            <p>Freshness for every day.</p>
+        </div>
+
+        <div class="footer-bottom">
+            <span>© 2026 FreshCart. Sample project by CE Technologies.</span>
+            <span>Made with care. 🌿</span>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+
+<script src="customer-account-v8.js"></script>
+  <script src="freshcart-v9.js" defer></script>
+  <script src="freshcart-v9-part3.js" defer></script>
+  <script src="orbit-v10.js" defer></script>
+</body>
+</html>

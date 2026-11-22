@@ -1,0 +1,14 @@
+{
+  "name": "freshcart-demo",
+  "version": "4.0.0",
+  "private": true,
+  "description": "FreshCart local full-stack commerce demonstration",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

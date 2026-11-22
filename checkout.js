@@ -1,0 +1,307 @@
+const cart = JSON.parse(
+    sessionStorage.getItem("freshcartCheckoutCart") || "[]"
+);
+
+const itemsContainer = document.getElementById("checkout-items");
+const itemCount = document.getElementById("item-count");
+const subtotalElement = document.getElementById("checkout-subtotal");
+const totalElement = document.getElementById("checkout-total");
+const checkoutForm = document.getElementById("checkout-form");
+const confirmation = document.getElementById("confirmation");
+const submitButton = checkoutForm.querySelector(".place-order-button");
+
+const API_BASE = "";
+let liveProducts = [];
+
+function formatPrice(amount) {
+    return "₹" + Number(amount).toLocaleString("en-IN");
+}
+
+function getToken() {
+    return sessionStorage.getItem("freshcartAuthToken");
+}
+
+function showMessage(message, isError = true) {
+    let box = document.getElementById("fc-checkout-message");
+
+    if (!box) {
+        box = document.createElement("p");
+        box.id = "fc-checkout-message";
+        box.setAttribute("role", "status");
+        box.style.cssText =
+            "margin:12px 0;padding:12px;border-radius:8px;font-size:13px;line-height:1.5;";
+        checkoutForm.insertBefore(box, submitButton);
+    }
+
+    box.textContent = message;
+    box.style.background = isError ? "#fff1ed" : "#edf7ef";
+    box.style.color = isError ? "#9b3525" : "#245b38";
+}
+
+function setButtonState(disabled, text) {
+    submitButton.disabled = disabled;
+    submitButton.textContent = text;
+    submitButton.style.opacity = disabled ? "0.65" : "1";
+    submitButton.style.cursor = disabled ? "not-allowed" : "pointer";
+}
+
+function getProduct(item) {
+    return liveProducts.find(
+        product => Number(product.id) === Number(item.id)
+    ) || item;
+}
+
+function renderCheckout() {
+    itemsContainer.innerHTML = "";
+
+    if (!cart.length) {
+        itemsContainer.innerHTML =
+            '<p class="empty-message">Your shopping bag is empty. Return to FreshCart to add products.</p>';
+
+        itemCount.textContent = "0 items";
+        subtotalElement.textContent = "₹0";
+        totalElement.textContent = "₹0";
+        setButtonState(true, "Your bag is empty");
+        return;
+    }
+
+    let subtotal = 0;
+    let totalQuantity = 0;
+
+    cart.forEach(item => {
+        const product = getProduct(item);
+        const quantity = Number(item.quantity || item.qty || 1);
+        const price = Number(product.price || item.price || 0);
+        const lineTotal = price * quantity;
+
+        subtotal += lineTotal;
+        totalQuantity += quantity;
+
+        const row = document.createElement("div");
+        row.className = "checkout-item";
+
+        const img = document.createElement("img");
+        img.src = product.image || item.image || "";
+        img.alt = product.name || item.name || "FreshCart product";
+        img.onerror = () => img.style.display = "none";
+
+        const info = document.createElement("div");
+        info.className = "checkout-item-info";
+
+        const name = document.createElement("strong");
+        name.textContent = product.name || item.name || "Fresh product";
+
+        const qty = document.createElement("span");
+        qty.textContent = "Qty: " + quantity;
+
+        const priceLabel = document.createElement("strong");
+        priceLabel.className = "checkout-item-price";
+        priceLabel.textContent = formatPrice(lineTotal);
+
+        info.append(name, qty);
+        row.append(img, info, priceLabel);
+        itemsContainer.appendChild(row);
+    });
+
+    itemCount.textContent =
+        `${totalQuantity} item${totalQuantity === 1 ? "" : "s"}`;
+
+    subtotalElement.textContent = formatPrice(subtotal);
+    totalElement.textContent = formatPrice(subtotal);
+}
+
+async function loadLiveProducts() {
+    try {
+        const response = await fetch(API_BASE + "/api/products");
+        if (!response.ok) throw new Error("Product API unavailable");
+
+        const data = await response.json();
+        if (!data.success || !Array.isArray(data.products)) {
+            throw new Error("Unexpected product response");
+        }
+
+        liveProducts = data.products;
+        renderCheckout();
+    } catch (error) {
+        console.warn("Using saved checkout product details:", error.message);
+        renderCheckout();
+    }
+}
+
+function preparePaymentDemo() {
+    const paymentOptions = checkoutForm.querySelectorAll(
+        'input[name="payment"]'
+    );
+
+    paymentOptions.forEach(input => {
+        const label = input.closest(".payment-option");
+        if (!label) return;
+
+        if (input.value === "UPI Demo") {
+            label.style.display = "none";
+            input.checked = false;
+        } else if (input.value === "Cash on Delivery") {
+            input.checked = true;
+
+            const copy = label.querySelector(".payment-copy");
+            if (copy) {
+                copy.innerHTML =
+                    "<strong>Cash on Delivery — demo selection</strong>" +
+                    "<small>No payment is collected or recorded in this demo</small>";
+            }
+        }
+    });
+
+    const heading = checkoutForm.querySelector(".section-heading p");
+    if (heading) {
+        heading.textContent =
+            "Payment is not processed in this demonstration.";
+    }
+
+    const note = checkoutForm.querySelector(".demo-note");
+    if (note) {
+        note.textContent =
+            "Demo order only. No payment is collected. Do not enter real payment details.";
+    }
+
+    const confirmationText = confirmation.querySelector("p");
+    if (confirmationText) {
+        confirmationText.textContent =
+            "Your order has been saved in the FreshCart demo database.";
+    }
+}
+
+function checkAuthentication() {
+    if (!getToken()) {
+        showMessage(
+            "Please sign in on the FreshCart homepage before placing your order. Your cart has been preserved."
+        );
+        setButtonState(true, "Sign in required");
+
+        const message = document.getElementById("fc-checkout-message");
+        if (message && !document.getElementById("fc-back-to-login")) {
+            const link = document.createElement("a");
+            link.id = "fc-back-to-login";
+            link.href = "index.html";
+            link.textContent = " Return to FreshCart to sign in";
+            link.style.cssText =
+                "display:inline-block;margin-left:5px;color:#245b38;font-weight:700;";
+            message.appendChild(link);
+        }
+
+        return false;
+    }
+
+    return true;
+}
+
+async function placeOrder(event) {
+    event.preventDefault();
+
+    if (!cart.length) {
+        showMessage("Your shopping bag is empty.");
+        return;
+    }
+
+    if (!checkoutForm.reportValidity()) return;
+
+    if (!checkAuthentication()) return;
+
+    const token = getToken();
+
+    const items = cart.map(item => ({
+        id: Number(item.id),
+        quantity: Number(item.quantity || item.qty || 1)
+    }));
+
+    if (items.some(item =>
+        !Number.isInteger(item.id) ||
+        !Number.isInteger(item.quantity) ||
+        item.id <= 0 ||
+        item.quantity <= 0
+    )) {
+        showMessage("The cart contains an invalid product or quantity. Please return to FreshCart and rebuild your cart.");
+        return;
+    }
+
+    const deliveryAddress = {
+        name: document.getElementById("customer-name").value.trim(),
+        phone: document.getElementById("customer-phone").value.trim(),
+        pincode: document.getElementById("customer-pincode").value.trim(),
+        line1: document.getElementById("customer-address").value.trim(),
+        city: document.getElementById("customer-city").value.trim()
+    };
+
+    setButtonState(true, "Placing demo order...");
+    showMessage("Sending your order securely to the local demo server...", false);
+
+    try {
+        const response = await fetch(API_BASE + "/api/orders", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({
+                items,
+                deliveryAddress
+            })
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || !data.success || !data.order) {
+            if (response.status === 401) {
+                sessionStorage.removeItem("freshcartAuthToken");
+                showMessage(
+                    "Your sign-in session has expired. Return to FreshCart and sign in again. Your cart is still saved."
+                );
+            } else {
+                showMessage(
+                    data.message || data.error ||
+                    "The server could not place this order. Your cart has been preserved."
+                );
+            }
+
+            setButtonState(false, "Place demo order →");
+            return;
+        }
+
+        document.getElementById("order-reference").textContent =
+            data.order.orderNumber || "Order #" + data.order.id;
+
+        let totalLine = document.getElementById("fc-confirmation-total");
+
+        if (!totalLine) {
+            totalLine = document.createElement("p");
+            totalLine.id = "fc-confirmation-total";
+            totalLine.style.cssText =
+                "margin:12px 0;font-weight:700;color:#245b38;";
+            document.querySelector(".confirmation-number")
+                .appendChild(totalLine);
+        }
+
+        totalLine.textContent =
+            "Server-confirmed order total: " + formatPrice(data.order.total);
+
+        checkoutForm.classList.add("hidden");
+        document.querySelector(".page-heading").classList.add("hidden");
+        confirmation.classList.remove("hidden");
+
+        sessionStorage.removeItem("freshcartCheckoutCart");
+
+    } catch (error) {
+        console.error("FreshCart order request failed:", error);
+        showMessage(
+            "Could not reach the FreshCart server. Check that the server is still running. Your cart has been preserved."
+        );
+        setButtonState(false, "Place demo order →");
+    }
+}
+
+preparePaymentDemo();
+renderCheckout();
+checkAuthentication();
+loadLiveProducts();
+
+checkoutForm.addEventListener("submit", placeOrder);

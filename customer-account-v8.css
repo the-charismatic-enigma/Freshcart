@@ -1,0 +1,42 @@
+.fc-account-v8-open {
+    display:block;width:100%;margin:10px 0;padding:11px 14px;
+    border:1px solid #d9e7d9;border-radius:9px;background:#f1f8f0;
+    color:#245b38;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
+}
+.fc-account-v8 {
+    margin-top:14px;padding:16px;border:1px solid #e1e9df;border-radius:14px;
+    background:#fff;color:#263b2d;text-align:left;max-height:65vh;overflow:auto;
+}
+.fc-account-v8[hidden] { display:none!important; }
+.fc-v8-heading,.fc-v8-address-heading,.fc-v8-address-top,.fc-v8-form-actions {
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.fc-v8-kicker {font-size:10px;letter-spacing:1.5px;color:#6c9872;font-weight:700;}
+.fc-account-v8 h3 {margin:3px 0 12px;font-size:19px;}
+.fc-account-v8 h4 {margin:16px 0 10px;font-size:14px;}
+.fc-v8-close {border:0;background:transparent;font-size:24px;cursor:pointer;color:#607566;}
+.fc-v8-message {padding:8px 10px;border-radius:8px;font-size:12px;background:#f1f8f0;color:#245b38;}
+.fc-v8-message:empty {display:none;}
+.fc-v8-message.is-error {background:#fff0ed;color:#a13e2d;}
+.fc-v8-profile,.fc-v8-address-form {display:grid;gap:10px;margin-top:12px;}
+.fc-account-v8 label {display:grid;gap:5px;font-size:12px;font-weight:600;color:#526457;}
+.fc-account-v8 input:not([type="checkbox"]) {
+    width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid #dce5dc;
+    border-radius:8px;background:#fff;color:#24352a;font:inherit;font-size:13px;
+}
+.fc-account-v8 input[readonly] {background:#f5f7f5;color:#78847a;}
+.fc-account-v8 button {padding:9px 12px;border:1px solid #d8e5d8;border-radius:8px;background:#f4f8f3;color:#285b39;font-size:12px;font-weight:700;cursor:pointer;}
+.fc-v8-profile button,.fc-v8-save-address {background:#285b39!important;color:#fff!important;border-color:#285b39!important;}
+.fc-v8-fields {display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.fc-v8-wide {grid-column:1/-1;}
+.fc-v8-default {display:flex!important;align-items:center;gap:8px;}
+.fc-v8-default input {accent-color:#285b39;}
+.fc-v8-address-list {display:grid;gap:9px;}
+.fc-v8-address-card {padding:12px;border:1px solid #e4ebe2;border-radius:10px;background:#fbfdfb;}
+.fc-v8-address-card p {white-space:pre-line;font-size:12px;line-height:1.6;color:#59675d;margin:8px 0;}
+.fc-v8-default-badge {font-size:9px;letter-spacing:1px;color:#2d7041;font-weight:800;}
+.fc-v8-address-actions {display:flex;flex-wrap:wrap;gap:7px;}
+.fc-v8-address-actions .fc-v8-delete {color:#a13e2d;border-color:#f0d8d3;background:#fff8f6;}
+.fc-v8-empty {font-size:12px;color:#758078;padding:12px;border:1px dashed #d6e1d5;border-radius:9px;}
+.fc-v8-count {font-size:11px;color:#7a897d;}
+@media(max-width:420px) {.fc-v8-fields{grid-template-columns:1fr}.fc-v8-wide{grid-column:auto}}

@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+# Local database and private credentials
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+admin-key.txt
+token-secret.txt
+
+# Local backups and archives
+backups/
+*.zip
+*.backup.js
+*.before-*
+script.pre-*.js
+script.navigation-backup-*.js
+# Temporary upgrade and repair scripts
+Install-*.ps1
+install-*.ps1
+repair-*.js
+
+# Diagnostic and historical files
+encoding-report.txt
+v9-part2-source.txt
