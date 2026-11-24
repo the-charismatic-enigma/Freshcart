@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - product-catalogue-v1
+      - main
+      - fix/ci-cache-config
   pull_request:
     branches:
       - main
