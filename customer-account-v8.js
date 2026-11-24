@@ -5,7 +5,7 @@
     const signedPanel = document.getElementById("fc-auth-signed");
     if (!signedPanel || document.getElementById("fc-account-v8-open")) return;
 
-    const token = () => sessionStorage.getItem(tokenKey);
+    const token = () => localStorage.getItem(tokenKey);
     const request = async (url, options = {}) => {
         const response = await fetch(url, {
             ...options,
