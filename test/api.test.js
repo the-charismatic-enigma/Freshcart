@@ -74,7 +74,8 @@ test("FreshCart API and catalogue integration", async t => {
             HOST: "127.0.0.1",
             PORT: String(port),
             FRESHCART_TOKEN_SECRET: "ci-only-token-secret",
-            FRESHCART_ADMIN_KEY: "ci-only-admin-key"
+            FRESHCART_ADMIN_KEY: "ci-only-admin-key",
+            FRESHCART_DATA_DIR: path.join(isolatedRoot, "persistent-data")
         },
         stdio: ["ignore", "pipe", "pipe"]
     });
