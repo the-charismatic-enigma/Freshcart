@@ -402,7 +402,7 @@
     "price": 30,
     "unit": "1 kg",
     "tag": "FRESH PICK",
-    "image": "https://images.unsplash.com/photo-1568584711075-3d021a7c3ca3?w=600&q=80",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Ash_Gourd_%28Benincasa_hispida%29.jpg/960px-Ash_Gourd_%28Benincasa_hispida%29.jpg",
     "description": "Mild, pale-fleshed gourd with a delicate taste, commonly used in Kerala-style curries, stews and cooling dishes.",
     "stock": 50,
     "is_active": 1
@@ -534,7 +534,7 @@
     "price": 25,
     "unit": "1 bunch",
     "tag": "POPULAR",
-    "image": "https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=600&q=80",
+    "image": "https://images.unsplash.com/photo-1759579727740-9b0187e22e28?auto=format&fit=crop&w=600&q=80",
     "description": "Everyday leafy greens known as cheera, suitable for quick stir-fries, thoran-style sides and simple curries.",
     "stock": 50,
     "is_active": 1
@@ -582,7 +582,7 @@
     "price": 25,
     "unit": "1 bunch",
     "tag": "FRESH PICK",
-    "image": "https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=600&q=80",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/4/49/Methi_leaves.jpg",
     "description": "Methi leaves with a gently bitter, aromatic flavour, suitable for stir-fries, parathas, dals and curries.",
     "stock": 50,
     "is_active": 1
@@ -606,7 +606,7 @@
     "price": 25,
     "unit": "1 bunch",
     "tag": "POPULAR",
-    "image": "https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=600&q=80",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Basella_alba_leaves_26052014.jpg/960px-Basella_alba_leaves_26052014.jpg",
     "description": "Thick, tender leaves with a mild taste and slightly succulent texture, suitable for curries, stir-fries and dal.",
     "stock": 50,
     "is_active": 1
