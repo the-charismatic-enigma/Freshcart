@@ -83,6 +83,10 @@ db.exec(`
 
     CREATE INDEX IF NOT EXISTS idx_customer_addresses_customer
         ON customer_addresses(customer_id);
+    CREATE TABLE IF NOT EXISTS catalogue_migrations (
+        version TEXT PRIMARY KEY,
+        applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
 `);
 const seedProducts = JSON.parse(
     fs.readFileSync(path.join(__dirname, "products.json"), "utf8")
@@ -100,21 +104,42 @@ const syncProductPresentation = db.prepare(`
     WHERE id = ?
 `);
 
-db.exec("BEGIN IMMEDIATE");
-try {
+const catalogueVersion = "task-04-catalogue-v1";
+const catalogueAlreadyApplied = db.prepare(
+    "SELECT version FROM catalogue_migrations WHERE version = ?"
+).get(catalogueVersion);
+
+if (!catalogueAlreadyApplied) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+        for (const product of seedProducts) {
+            insertProduct.run(
+                product.id, product.name, product.category, product.price,
+                product.unit, product.tag, product.image, product.description,
+                product.stock, product.is_active
+            );
+            // Preserve live price, stock, category, unit, tags and active state.
+            syncProductPresentation.run(product.description, product.image, product.id);
+        }
+
+        db.prepare(
+            "INSERT INTO catalogue_migrations (version) VALUES (?)"
+        ).run(catalogueVersion);
+
+        db.exec("COMMIT");
+    } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+    }
+} else {
+    // Continue to seed any missing catalogue rows without overwriting existing records.
     for (const product of seedProducts) {
         insertProduct.run(
             product.id, product.name, product.category, product.price,
             product.unit, product.tag, product.image, product.description,
             product.stock, product.is_active
         );
-        // Keep live price, stock, category and tags intact; sync only catalogue copy and imagery.
-        syncProductPresentation.run(product.description, product.image, product.id);
     }
-    db.exec("COMMIT");
-} catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
 }
 
 module.exports = { db, DB_PATH };
