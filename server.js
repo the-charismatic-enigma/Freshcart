@@ -7,7 +7,7 @@ const { db } = require("./database");
 
 const scrypt = promisify(crypto.scrypt);
 const ROOT = __dirname;
-const DATA_DIR = path.join(ROOT, "data");
+const DATA_DIR = process.env.FRESHCART_DATA_DIR || path.join(ROOT, "data");
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
 
