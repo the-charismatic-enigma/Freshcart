@@ -1,0 +1,29 @@
+name: FreshCart CI
+
+on:
+  push:
+    branches:
+      - product-catalogue-v1
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: API and catalogue tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: false
+
+      - name: Run automated tests
+        run: npm test
