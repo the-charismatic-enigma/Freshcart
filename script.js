@@ -32,12 +32,14 @@ function loadSavedCart() {
         const saved = JSON.parse(localStorage.getItem("freshcartCart") || "[]");
         if (!Array.isArray(saved)) return [];
 
+        // Keep valid saved cart entries until the complete live catalogue loads.
         return saved
-            .filter(item => products.some(p => p.id === item.id))
+            .filter(item => item && Number.isSafeInteger(Number(item.id)))
             .map(item => {
-                const product = products.find(p => p.id === item.id);
+                const product = products.find(p => p.id === Number(item.id));
                 return {
-                    ...product,
+                    ...(product || item),
+                    id: Number(item.id),
                     quantity: Math.max(1, Math.floor(Number(item.quantity) || 1))
                 };
             });
@@ -112,9 +114,33 @@ async function fcV41LoadProducts() {
 
     } catch (error) {
         console.error("FreshCart live catalogue error:", error);
-        showToast(
-            "Live catalogue unavailable. Showing demo catalogue."
-        );
+        try {
+            const fallbackResponse = await fetch("/products.json", {
+                method: "GET",
+                headers: { Accept: "application/json" },
+                cache: "no-store"
+            });
+            const fallbackProducts = await fallbackResponse.json();
+            if (!fallbackResponse.ok || !Array.isArray(fallbackProducts) || !fallbackProducts.length) {
+                throw new Error("The bundled product catalogue is unavailable.");
+            }
+            products = fallbackProducts.filter(product => Number(product.is_active) === 1).map(product => ({
+                ...product,
+                id: Number(product.id),
+                price: Number(product.price),
+                stock: Number(product.stock)
+            }));
+            cart = cart.map(item => {
+                const latest = products.find(product => product.id === Number(item.id));
+                return latest ? { ...latest, quantity: item.quantity } : null;
+            }).filter(Boolean);
+            updateCart();
+            displayProducts();
+            showToast("Showing the saved catalogue; live stock may be outdated.");
+        } catch (fallbackError) {
+            console.error("FreshCart bundled catalogue error:", fallbackError);
+            showToast("Catalogue unavailable. Please refresh and try again.");
+        }
     }
 }
 // END FRESHCART_V41_LIVE_CATALOGUE
