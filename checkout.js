@@ -18,7 +18,7 @@ function formatPrice(amount) {
 }
 
 function getToken() {
-    return sessionStorage.getItem("freshcartAuthToken");
+    return localStorage.getItem("freshcartAuthToken");
 }
 
 function showMessage(message, isError = true) {
