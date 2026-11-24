@@ -32,12 +32,14 @@ function loadSavedCart() {
         const saved = JSON.parse(localStorage.getItem("freshcartCart") || "[]");
         if (!Array.isArray(saved)) return [];
 
+        // Keep valid saved cart entries until the complete live catalogue loads.
         return saved
-            .filter(item => products.some(p => p.id === item.id))
+            .filter(item => item && Number.isSafeInteger(Number(item.id)))
             .map(item => {
-                const product = products.find(p => p.id === item.id);
+                const product = products.find(p => p.id === Number(item.id));
                 return {
-                    ...product,
+                    ...(product || item),
+                    id: Number(item.id),
                     quantity: Math.max(1, Math.floor(Number(item.quantity) || 1))
                 };
             });
