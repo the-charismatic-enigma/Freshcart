@@ -100,14 +100,21 @@ const syncProductPresentation = db.prepare(`
     WHERE id = ?
 `);
 
-for (const product of seedProducts) {
-    insertProduct.run(
-        product.id, product.name, product.category, product.price,
-        product.unit, product.tag, product.image, product.description,
-        product.stock, product.is_active
-    );
-    // Keep live price, stock, category and tags intact; sync only catalogue copy and imagery.
-    syncProductPresentation.run(product.description, product.image, product.id);
+db.exec("BEGIN IMMEDIATE");
+try {
+    for (const product of seedProducts) {
+        insertProduct.run(
+            product.id, product.name, product.category, product.price,
+            product.unit, product.tag, product.image, product.description,
+            product.stock, product.is_active
+        );
+        // Keep live price, stock, category and tags intact; sync only catalogue copy and imagery.
+        syncProductPresentation.run(product.description, product.image, product.id);
+    }
+    db.exec("COMMIT");
+} catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
 }
 
 module.exports = { db, DB_PATH };
