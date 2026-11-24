@@ -246,7 +246,7 @@
     "price": 35,
     "unit": "1 kg",
     "tag": "EVERYDAY",
-    "image": "https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=600&q=80",
+    "image": "https://images.unsplash.com/photo-1760368104765-f0441f4f4d6c?auto=format&fit=crop&w=600&q=80",
     "description": "Versatile starchy potatoes with a tender cooked texture, useful for roasting, boiling, frying and curries.",
     "stock": 50,
     "is_active": 1
@@ -270,7 +270,7 @@
     "price": 35,
     "unit": "1 kg",
     "tag": "FRESH PICK",
-    "image": "https://images.unsplash.com/photo-1604977042946-1eecc30f269e?w=600&q=80",
+    "image": "https://images.unsplash.com/photo-1568584711271-6c929fb49b60?auto=format&fit=crop&w=600&q=80",
     "description": "Cool, crisp cucumber with a clean refreshing taste, ideal for salads, sandwiches, raita and infused water.",
     "stock": 50,
     "is_active": 1
@@ -366,7 +366,7 @@
     "price": 55,
     "unit": "500g",
     "tag": "FRESH PICK",
-    "image": "https://images.unsplash.com/photo-1567375698348-5d9d5ae99de0?w=600&q=80",
+    "image": "https://images.unsplash.com/photo-1551043185-c16a49808eae?auto=format&fit=crop&w=600&q=80",
     "description": "Tender green pods with a fresh snap, suitable for steaming, stir-frying, salads and vegetable curries.",
     "stock": 50,
     "is_active": 1
