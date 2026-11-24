@@ -56,6 +56,7 @@ test("FreshCart API and catalogue integration", async t => {
     const files = [
         "server.js",
         "database.js",
+        "products.json",
         "index.html",
         "script.js",
         "premium-catalogue-cards-v1.css",
