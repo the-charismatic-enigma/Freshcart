@@ -123,9 +123,11 @@ test("FreshCart API and catalogue integration", async t => {
             assert.equal(response.status, 200);
             assert.equal(body.success, true);
             assert.ok(Array.isArray(body.products));
-            assert.ok(body.products.length > 0);
+            assert.equal(body.products.length, 51);
+            assert.equal(new Set(body.products.map(product => product.category)).size, 7);
 
             for (const product of body.products) {
+                assert.ok(product.description.trim().length >= 60, product.name);
                 assert.ok(Number.isSafeInteger(product.id));
                 assert.equal(typeof product.name, "string");
                 assert.equal(typeof product.category, "string");
