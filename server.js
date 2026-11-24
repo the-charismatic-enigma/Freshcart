@@ -152,7 +152,7 @@ function createCustomerToken(customer) {
     return signToken({
         sub: customer.id,
         role: "customer",
-        exp: Math.floor(Date.now() / 1000) + 60 * 60 * 12
+        exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30
     });
 }
 
