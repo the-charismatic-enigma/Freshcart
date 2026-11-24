@@ -1,0 +1,330 @@
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { once } = require("node:events");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const net = require("node:net");
+const { test } = require("node:test");
+
+async function getFreePort() {
+    const listener = net.createServer();
+    listener.listen(0, "127.0.0.1");
+    await once(listener, "listening");
+    const { port } = listener.address();
+    await new Promise((resolve, reject) => listener.close(error => error ? reject(error) : resolve()));
+    return port;
+}
+
+async function waitForServer(baseUrl, child) {
+    const deadline = Date.now() + 10000;
+
+    while (Date.now() < deadline) {
+        if (child.exitCode !== null) {
+            throw new Error("FreshCart test server exited early.");
+        }
+
+        try {
+            const response = await fetch(baseUrl + "/api/health");
+            if (response.ok) return;
+        } catch {
+            // The server may still be starting.
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+
+    throw new Error("FreshCart test server did not become ready within 10 seconds.");
+}
+
+async function api(baseUrl, route, options = {}) {
+    const response = await fetch(baseUrl + route, {
+        ...options,
+        headers: {
+            ...(options.body ? { "Content-Type": "application/json" } : {}),
+            ...(options.headers || {})
+        }
+    });
+
+    const body = await response.json();
+    return { response, body };
+}
+
+test("FreshCart API and catalogue integration", async t => {
+    const projectRoot = path.resolve(__dirname, "..");
+    const isolatedRoot = fs.mkdtempSync(path.join(os.tmpdir(), "freshcart-ci-"));
+    const files = [
+        "server.js",
+        "database.js",
+        "index.html",
+        "script.js",
+        "premium-catalogue-cards-v1.css"
+    ];
+
+    for (const file of files) {
+        fs.copyFileSync(path.join(projectRoot, file), path.join(isolatedRoot, file));
+    }
+
+    const port = await getFreePort();
+    const baseUrl = `http://127.0.0.1:${port}`;
+    const child = spawn(process.execPath, [path.join(isolatedRoot, "server.js")], {
+        cwd: isolatedRoot,
+        env: {
+            ...process.env,
+            HOST: "127.0.0.1",
+            PORT: String(port),
+            FRESHCART_TOKEN_SECRET: "ci-only-token-secret",
+            FRESHCART_ADMIN_KEY: "ci-only-admin-key"
+        },
+        stdio: ["ignore", "pipe", "pipe"]
+    });
+
+    let serverOutput = "";
+    child.stdout.on("data", chunk => { serverOutput += chunk; });
+    child.stderr.on("data", chunk => { serverOutput += chunk; });
+
+    try {
+        await waitForServer(baseUrl, child);
+
+        await t.test("health endpoint reports a connected database", async () => {
+            const { response, body } = await api(baseUrl, "/api/health");
+            assert.equal(response.status, 200);
+            assert.equal(body.success, true);
+            assert.equal(body.database, "connected");
+            assert.equal(body.service, "FreshCart API");
+        });
+
+        await t.test("live catalogue returns safe, usable product records", async () => {
+            const { response, body } = await api(baseUrl, "/api/products");
+            assert.equal(response.status, 200);
+            assert.equal(body.success, true);
+            assert.ok(Array.isArray(body.products));
+            assert.ok(body.products.length > 0);
+
+            for (const product of body.products) {
+                assert.ok(Number.isSafeInteger(product.id));
+                assert.equal(typeof product.name, "string");
+                assert.equal(typeof product.category, "string");
+                assert.ok(Number.isFinite(product.price));
+                assert.ok(Number.isFinite(product.stock));
+                assert.match(product.image, /^https:\/\//);
+                assert.equal(Object.hasOwn(product, "password_hash"), false);
+            }
+        });
+
+        await t.test("homepage and premium catalogue stylesheet are served", async () => {
+            const page = await fetch(baseUrl + "/");
+            assert.equal(page.status, 200);
+            const html = await page.text();
+            assert.match(html, /premium-catalogue-cards-v1\.css/);
+
+            const stylesheet = await fetch(baseUrl + "/premium-catalogue-cards-v1.css");
+            assert.equal(stylesheet.status, 200);
+            assert.match(stylesheet.headers.get("content-type"), /text\/css/);
+            assert.match(await stylesheet.text(), /product-card/);
+        });
+
+        await t.test("registration validates input and prevents duplicate accounts", async () => {
+            const invalid = await api(baseUrl, "/api/auth/register", {
+                method: "POST",
+                body: JSON.stringify({ name: "A", email: "not-an-email", password: "short" })
+            });
+            assert.equal(invalid.response.status, 400);
+
+            const registered = await api(baseUrl, "/api/auth/register", {
+                method: "POST",
+                body: JSON.stringify({
+                    name: "FreshCart CI",
+                    email: "freshcart-ci@example.test",
+                    password: "FreshCartTest!2026"
+                })
+            });
+            assert.equal(registered.response.status, 201);
+            assert.equal(registered.body.success, true);
+            assert.ok(registered.body.token);
+            assert.equal(registered.body.customer.email, "freshcart-ci@example.test");
+
+            const duplicate = await api(baseUrl, "/api/auth/register", {
+                method: "POST",
+                body: JSON.stringify({
+                    name: "FreshCart CI",
+                    email: "FRESHCART-CI@example.test",
+                    password: "FreshCartTest!2026"
+                })
+            });
+            assert.equal(duplicate.response.status, 409);
+        });
+
+        let token;
+
+        await t.test("login issues a token accepted by the customer profile endpoint", async () => {
+            const login = await api(baseUrl, "/api/auth/login", {
+                method: "POST",
+                body: JSON.stringify({
+                    email: "FRESHCART-CI@example.test",
+                    password: "FreshCartTest!2026"
+                })
+            });
+            assert.equal(login.response.status, 200);
+            assert.equal(login.body.success, true);
+            token = login.body.token;
+
+            const profile = await api(baseUrl, "/api/auth/me", {
+                headers: { Authorization: "Bearer " + token }
+            });
+            assert.equal(profile.response.status, 200);
+            assert.equal(profile.body.customer.email, "freshcart-ci@example.test");
+
+            const unauthorized = await api(baseUrl, "/api/auth/me");
+            assert.equal(unauthorized.response.status, 401);
+        });
+
+        await t.test("customer address book validates and saves a default address", async () => {
+            const headers = { Authorization: "Bearer " + token };
+            const invalid = await api(baseUrl, "/api/customer/addresses", {
+                method: "POST",
+                headers,
+                body: JSON.stringify({ recipient_name: "CI" })
+            });
+            assert.equal(invalid.response.status, 400);
+
+            const saved = await api(baseUrl, "/api/customer/addresses", {
+                method: "POST",
+                headers,
+                body: JSON.stringify({
+                    label: "Home",
+                    recipient_name: "FreshCart CI",
+                    phone: "9876543210",
+                    pincode: "680001",
+                    line1: "123 Test Street",
+                    city: "Thrissur"
+                })
+            });
+            assert.equal(saved.response.status, 201);
+            assert.equal(saved.body.address.is_default, 1);
+
+            const list = await api(baseUrl, "/api/customer/addresses", { headers });
+            assert.equal(list.response.status, 200);
+            assert.equal(list.body.addresses.length, 1);
+        });
+
+        await t.test("orders require authentication and valid delivery details", async () => {
+            const payload = {
+                items: [{ id: 1, quantity: 2 }],
+                deliveryAddress: {
+                    name: "FreshCart CI",
+                    phone: "9876543210",
+                    pincode: "680001",
+                    line1: "123 Test Street",
+                    city: "Thrissur"
+                }
+            };
+
+            const unauthorized = await api(baseUrl, "/api/orders", {
+                method: "POST",
+                body: JSON.stringify(payload)
+            });
+            assert.equal(unauthorized.response.status, 401);
+
+            const invalidAddress = await api(baseUrl, "/api/orders", {
+                method: "POST",
+                headers: { Authorization: "Bearer " + token },
+                body: JSON.stringify({ items: payload.items, deliveryAddress: {} })
+            });
+            assert.equal(invalidAddress.response.status, 400);
+        });
+
+        await t.test("valid order records the server-calculated total and reduces stock", async () => {
+            const headers = { Authorization: "Bearer " + token };
+            const before = await api(baseUrl, "/api/products");
+            const product = before.body.products.find(item => item.id === 1);
+            assert.ok(product);
+            const quantity = 2;
+
+            const placed = await api(baseUrl, "/api/orders", {
+                method: "POST",
+                headers,
+                body: JSON.stringify({
+                    items: [{ id: product.id, quantity }],
+                    deliveryAddress: {
+                        name: "FreshCart CI",
+                        phone: "9876543210",
+                        pincode: "680001",
+                        line1: "123 Test Street",
+                        city: "Thrissur"
+                    }
+                })
+            });
+
+            assert.equal(placed.response.status, 201);
+            assert.equal(placed.body.order.total, product.price * quantity);
+            assert.equal(placed.body.order.status, "placed");
+
+            const after = await api(baseUrl, "/api/products");
+            const updatedProduct = after.body.products.find(item => item.id === product.id);
+            assert.equal(updatedProduct.stock, product.stock - quantity);
+
+            const history = await api(baseUrl, "/api/orders", { headers });
+            assert.equal(history.response.status, 200);
+            assert.equal(history.body.orders.length, 1);
+            assert.equal(history.body.orders[0].total, product.price * quantity);
+        });
+
+        await t.test("insufficient stock rejects an order without partial writes", async () => {
+            const headers = { Authorization: "Bearer " + token };
+            const beforeProducts = await api(baseUrl, "/api/products");
+            const product = beforeProducts.body.products.find(item => item.id === 1);
+            const beforeOrders = await api(baseUrl, "/api/orders", { headers });
+
+            const rejected = await api(baseUrl, "/api/orders", {
+                method: "POST",
+                headers,
+                body: JSON.stringify({
+                    items: [{ id: product.id, quantity: product.stock + 1 }],
+                    deliveryAddress: {
+                        name: "FreshCart CI",
+                        phone: "9876543210",
+                        pincode: "680001",
+                        line1: "123 Test Street",
+                        city: "Thrissur"
+                    }
+                })
+            });
+            assert.equal(rejected.response.status, 400);
+            assert.match(rejected.body.error, /insufficient stock/i);
+
+            const afterProducts = await api(baseUrl, "/api/products");
+            const afterProduct = afterProducts.body.products.find(item => item.id === product.id);
+            assert.equal(afterProduct.stock, product.stock);
+
+            const afterOrders = await api(baseUrl, "/api/orders", { headers });
+            assert.equal(afterOrders.body.orders.length, beforeOrders.body.orders.length);
+        });
+
+        await t.test("admin routes reject requests without the admin key", async () => {
+            const { response } = await api(baseUrl, "/api/admin/products");
+            assert.equal(response.status, 401);
+        });
+
+        await t.test("private server and database source files are not publicly served", async () => {
+            const serverFile = await fetch(baseUrl + "/server.js");
+            const databaseFile = await fetch(baseUrl + "/database.js");
+            assert.equal(serverFile.status, 403);
+            assert.equal(databaseFile.status, 403);
+        });
+    } finally {
+        if (child.exitCode === null) {
+            child.kill("SIGTERM");
+            await Promise.race([
+                once(child, "exit"),
+                new Promise(resolve => setTimeout(resolve, 3000))
+            ]);
+        }
+
+        fs.rmSync(isolatedRoot, { recursive: true, force: true });
+
+        if (child.exitCode !== 0 && child.exitCode !== null) {
+            assert.fail("FreshCart test server exited unexpectedly. " + serverOutput);
+        }
+    }
+});
