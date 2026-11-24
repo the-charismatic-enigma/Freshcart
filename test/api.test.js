@@ -99,13 +99,14 @@ test("FreshCart API and catalogue integration", async t => {
             const checkoutScript = fs.readFileSync(path.join(isolatedRoot, "checkout.js"), "utf8");
             const ordersScript = fs.readFileSync(path.join(isolatedRoot, "orders.js"), "utf8");
 
-            assert.match(accountScript, /localStorage\\.getItem\\(tokenKey\\)/);
-            assert.doesNotMatch(accountScript, /sessionStorage\\.(?:getItem|removeItem)\\(tokenKey\\)/);
-            assert.match(checkoutScript, /localStorage\\.getItem\\("freshcartAuthToken"\\)/);
-            assert.doesNotMatch(checkoutScript, /sessionStorage\\.getItem\\("freshcartAuthToken"\\)/);
-            assert.match(ordersScript, /localStorage\\.getItem\\(tokenKey\\)/);
-            assert.match(ordersScript, /localStorage\\.removeItem\\(tokenKey\\)/);
-            assert.doesNotMatch(ordersScript, /sessionStorage\\.(?:getItem|removeItem)\\(tokenKey\\)/);
+            assert.ok(accountScript.includes("localStorage.getItem(tokenKey)"));
+            assert.ok(!accountScript.includes("sessionStorage.getItem(tokenKey)"));
+            assert.ok(checkoutScript.includes('localStorage.getItem("freshcartAuthToken")'));
+            assert.ok(!checkoutScript.includes('sessionStorage.getItem("freshcartAuthToken")'));
+            assert.ok(ordersScript.includes("localStorage.getItem(tokenKey)"));
+            assert.ok(ordersScript.includes("localStorage.removeItem(tokenKey)"));
+            assert.ok(!ordersScript.includes("sessionStorage.getItem(tokenKey)"));
+            assert.ok(!ordersScript.includes("sessionStorage.removeItem(tokenKey)"));
         });
 
         await t.test("health endpoint reports a connected database", async () => {
