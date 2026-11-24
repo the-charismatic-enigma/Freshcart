@@ -58,7 +58,14 @@ test("FreshCart API and catalogue integration", async t => {
         "database.js",
         "index.html",
         "script.js",
-        "premium-catalogue-cards-v1.css"
+        "premium-catalogue-cards-v1.css",
+        "checkout.html",
+        "checkout.js",
+        "customer-account-v8.css",
+        "customer-account-v8.js",
+        "orders.html",
+        "orders.css",
+        "orders.js"
     ];
 
     for (const file of files) {
@@ -86,6 +93,20 @@ test("FreshCart API and catalogue integration", async t => {
 
     try {
         await waitForServer(baseUrl, child);
+
+        await t.test("customer authentication uses the same persistent token store across pages", async () => {
+            const accountScript = fs.readFileSync(path.join(isolatedRoot, "customer-account-v8.js"), "utf8");
+            const checkoutScript = fs.readFileSync(path.join(isolatedRoot, "checkout.js"), "utf8");
+            const ordersScript = fs.readFileSync(path.join(isolatedRoot, "orders.js"), "utf8");
+
+            assert.match(accountScript, /localStorage\\.getItem\\(tokenKey\\)/);
+            assert.doesNotMatch(accountScript, /sessionStorage\\.(?:getItem|removeItem)\\(tokenKey\\)/);
+            assert.match(checkoutScript, /localStorage\\.getItem\\("freshcartAuthToken"\\)/);
+            assert.doesNotMatch(checkoutScript, /sessionStorage\\.getItem\\("freshcartAuthToken"\\)/);
+            assert.match(ordersScript, /localStorage\\.getItem\\(tokenKey\\)/);
+            assert.match(ordersScript, /localStorage\\.removeItem\\(tokenKey\\)/);
+            assert.doesNotMatch(ordersScript, /sessionStorage\\.(?:getItem|removeItem)\\(tokenKey\\)/);
+        });
 
         await t.test("health endpoint reports a connected database", async () => {
             const { response, body } = await api(baseUrl, "/api/health");
