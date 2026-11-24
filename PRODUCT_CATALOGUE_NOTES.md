@@ -12,7 +12,7 @@ All 51 descriptions have been rewritten to distinguish the produce and explain c
 
 ## Image updates
 
-Sixteen product image URLs were replaced with product-specific Unsplash images found under the Unsplash License:
+Sixteen product image URLs were replaced with product-specific images from Unsplash and Wikimedia Commons. Each source and applicable license is recorded below:
 
 - Pumpkin — https://unsplash.com/photos/orange-pumpkin-on-white-background-lQTseBMwzJ8
 - Bitter Gourd — https://unsplash.com/s/photos/bitter-gourd
