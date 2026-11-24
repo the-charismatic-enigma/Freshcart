@@ -12,7 +12,7 @@ All 51 descriptions have been rewritten to distinguish the produce and explain c
 
 ## Image updates
 
-Twelve product image URLs were replaced with product-specific Unsplash images found under the Unsplash License:
+Sixteen product image URLs were replaced with product-specific Unsplash images found under the Unsplash License:
 
 - Pumpkin — https://unsplash.com/photos/orange-pumpkin-on-white-background-lQTseBMwzJ8
 - Bitter Gourd — https://unsplash.com/s/photos/bitter-gourd
@@ -26,10 +26,18 @@ Twelve product image URLs were replaced with product-specific Unsplash images fo
 - Potatoes — https://unsplash.com/photos/a-pile-of-fresh-earthy-potatoes-yQlVMLwDIgY
 - Cucumber — https://unsplash.com/photos/green-cucumber-lot-Ky6x9T8j128
 - Green Beans — https://unsplash.com/photos/green-beans-sMl3vTujVss
+- Ash Gourd — https://commons.wikimedia.org/wiki/File:Ash_Gourd_(Benincasa_hispida).jpg (ChiK, CC BY-SA 4.0)
+- Amaranthus — https://unsplash.com/photos/vibrant-red-amaranth-plant-in-a-garden-yVaYnBKA-jo
+- Fenugreek Leaves — https://commons.wikimedia.org/wiki/File:Methi_leaves.jpg (Katyare, CC BY-SA 3.0)
+- Malabar Spinach — https://commons.wikimedia.org/wiki/File:Basella_alba_leaves_26052014.jpg (Joydeep, CC BY-SA 3.0)
 
 ## Remaining image work
 
-The catalogue still contains two groups of reused image URLs (including tubers, gourds and leafy greens). Those entries are intentionally not marked complete: they need individually matched, licence-checked photographs before Task 04 can be closed. The Nendran Banana image remains unchanged rather than substituting a generic green-banana photo.
+The 51 products now have unique image URLs; no duplicate-image groups remain. The Nendran Banana image remains unchanged rather than substituting a generic green-banana photo. Wikimedia Commons images retain their creator attribution and CC BY-SA license references above.
+
+## Price verification
+
+Supplier prices have not been verified. Existing values are preserved and must be checked against the owner's current price list before production use.
 
 ## Database safety
 
