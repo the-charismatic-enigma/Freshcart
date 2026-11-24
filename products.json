@@ -78,7 +78,7 @@
     "price": 60,
     "unit": "1 dozen",
     "tag": "EVERYDAY",
-    "image": "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=600&q=80",
+    "image": "https://images.unsplash.com/photo-1743007361489-72f5f054d86e?auto=format&fit=crop&w=600&q=80",
     "description": "Soft, sweet bananas that are easy to enjoy on their own or add to breakfast bowls, shakes and baking.",
     "stock": 100,
     "is_active": 1
@@ -450,7 +450,7 @@
     "price": 35,
     "unit": "250g",
     "tag": "POPULAR",
-    "image": "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&q=80",
+    "image": "https://images.unsplash.com/photo-1789921528172-65452da09883?auto=format&fit=crop&w=600&q=80",
     "description": "Long, fibrous pods with a distinctive flavour; cut into sections for sambar, curries and lentil-based dishes.",
     "stock": 50,
     "is_active": 1
@@ -594,7 +594,7 @@
     "price": 20,
     "unit": "1 bunch",
     "tag": "POPULAR",
-    "image": "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&q=80",
+    "image": "https://images.unsplash.com/photo-1771643033515-0028fd03b708?auto=format&fit=crop&w=600&q=80",
     "description": "Small tender moringa leaves with a distinctive green flavour, commonly cooked into stir-fries, dals and soups.",
     "stock": 50,
     "is_active": 1
