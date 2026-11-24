@@ -84,25 +84,30 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_customer_addresses_customer
         ON customer_addresses(customer_id);
 `);
-const seedProducts = [
-    [1,"Fresh Strawberries","Berries",180,"250g","BESTSELLER","https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=600&q=80","Sweet, juicy strawberries.",100],
-    [2,"Sweet Oranges","Citrus",90,"1 kg","FRESH PICK","https://images.unsplash.com/photo-1547514701-42782101795e?w=600&q=80","Bright and refreshing oranges.",100],
-    [3,"Fresh Avocados","Exotic",140,"2 pcs","POPULAR","https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=600&q=80","Creamy fresh avocados.",100],
-    [4,"Green Apples","Apples",160,"1 kg","FRESH PICK","https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?w=600&q=80","Crisp green apples.",100],
-    [5,"Fresh Mangoes","Tropical",120,"1 kg","SEASONAL","https://images.unsplash.com/photo-1553279768-865429fa0078?w=600&q=80","Delicious tropical mangoes.",100],
-    [6,"Red Grapes","Berries",130,"500g","POPULAR","https://images.unsplash.com/photo-1537640538966-79f369143f8f?w=600&q=80","Fresh red grapes.",100],
-    [7,"Fresh Bananas","Tropical",60,"1 dozen","EVERYDAY","https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=600&q=80","Everyday fresh bananas.",100],
-    [8,"Fresh Pineapple","Tropical",85,"1 pc","FRESH PICK","https://images.unsplash.com/photo-1550258987-190a2d41a8ba?w=600&q=80","Fresh tropical pineapple.",100]
-];
+const seedProducts = JSON.parse(
+    fs.readFileSync(path.join(__dirname, "products.json"), "utf8")
+);
 
 const insertProduct = db.prepare(`
     INSERT OR IGNORE INTO products
-    (id,name,category,price,unit,tag,image,description,stock)
-    VALUES (?,?,?,?,?,?,?,?,?)
+    (id,name,category,price,unit,tag,image,description,stock,is_active)
+    VALUES (?,?,?,?,?,?,?,?,?,?)
+`);
+
+const syncProductPresentation = db.prepare(`
+    UPDATE products
+    SET description = ?, image = ?
+    WHERE id = ?
 `);
 
 for (const product of seedProducts) {
-    insertProduct.run(...product);
+    insertProduct.run(
+        product.id, product.name, product.category, product.price,
+        product.unit, product.tag, product.image, product.description,
+        product.stock, product.is_active
+    );
+    // Keep live price, stock, category and tags intact; sync only catalogue copy and imagery.
+    syncProductPresentation.run(product.description, product.image, product.id);
 }
 
 module.exports = { db, DB_PATH };
