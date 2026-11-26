@@ -52,6 +52,10 @@ let cart = loadSavedCart();
 let activeCategory = "All";
 let searchTerm = "";
 let sortMode = "featured";
+let minPrice = "";
+let maxPrice = "";
+let stockFilter = "all";
+let tagFilter = "all";
 
 const fcCategoryGroups = {
     "Fresh Fruits": ["Berries", "Citrus", "Exotic", "Apples", "Tropical"],
@@ -191,6 +195,13 @@ function installV2Styles() {
             gap: 9px;
             flex-wrap: wrap;
         }
+        .fc-filter-row { display:flex; align-items:end; gap:10px; flex-wrap:wrap; }
+        .fc-filter-field { display:grid; gap:5px; min-width:130px; color:#536052; font-size:12px; font-weight:600; }
+        .fc-filter-field input, .fc-filter-field select { width:100%; min-height:42px; padding:9px 11px; border:1px solid #deded5; border-radius:10px; background:#fff; color:#222; font:inherit; font-size:14px; }
+        .fc-price-fields { display:flex; gap:7px; }
+        .fc-price-fields input { min-width:95px; }
+        .fc-clear-filters { min-height:42px; padding:9px 14px; border:1px solid #dce3d8; border-radius:10px; background:#f6f8f4; color:#315e3b; font:inherit; cursor:pointer; }
+        .fc-clear-filters:hover { background:#eaf0e7; }
         .fc-category {
             border: 1px solid #dce3d8;
             background: #fff;
@@ -241,6 +252,10 @@ function installV2Styles() {
             .fc-toolbar-top { flex-direction: column; }
             .fc-sort { width: 100%; }
             .fc-category { padding: 8px 13px; font-size: 13px; }
+            .fc-filter-row { display:grid; grid-template-columns:1fr 1fr; }
+            .fc-filter-field { min-width:0; }
+            .fc-price-field { grid-column:1 / -1; }
+            .fc-clear-filters { width:100%; }
         }
     `;
     document.head.appendChild(style);
@@ -248,65 +263,76 @@ function installV2Styles() {
 
 function installToolbar() {
     if ($("#freshcart-toolbar")) return;
-
     const toolbar = document.createElement("section");
     toolbar.id = "freshcart-toolbar";
     toolbar.className = "fc-toolbar";
-
-    toolbar.innerHTML = `
-        <div class="fc-toolbar-top">
-            <input
-                class="fc-search"
-                id="fc-search"
-                type="search"
-                placeholder="Search fresh fruits..."
-                aria-label="Search products"
-            >
-            <select class="fc-sort" id="fc-sort" aria-label="Sort products">
-                <option value="featured">Featured products</option>
-                <option value="low">Price: Low to High</option>
-                <option value="high">Price: High to Low</option>
-                <option value="name">Name: A to Z</option>
-            </select>
-        </div>
-        <div class="fc-categories" id="fc-categories"></div>
-        <div class="fc-result-count" id="fc-result-count" aria-live="polite"></div>
-    `;
-
+    toolbar.innerHTML =
+        '<div class="fc-toolbar-top">' +
+            '<input class="fc-search" id="fc-search" type="search" placeholder="Search products, categories or tags..." aria-label="Search products">' +
+            '<select class="fc-sort" id="fc-sort" aria-label="Sort products">' +
+                '<option value="featured">Featured products</option><option value="low">Price: Low to High</option>' +
+                '<option value="high">Price: High to Low</option><option value="name">Name: A to Z</option>' +
+            '</select></div>' +
+        '<div class="fc-filter-row" aria-label="Additional product filters">' +
+            '<div class="fc-filter-field fc-price-field"><span>Price range (₹)</span><div class="fc-price-fields">' +
+                '<input id="fc-min-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Min price" aria-label="Minimum price">' +
+                '<input id="fc-max-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Max price" aria-label="Maximum price">' +
+            '</div></div>' +
+            '<label class="fc-filter-field" for="fc-stock-filter">Availability<select id="fc-stock-filter">' +
+                '<option value="all">All products</option><option value="in">In stock</option><option value="out">Out of stock</option>' +
+            '</select></label>' +
+            '<label class="fc-filter-field" for="fc-tag-filter">Product tag<select id="fc-tag-filter"><option value="all">All tags</option></select></label>' +
+            '<button type="button" class="fc-clear-filters" id="fc-clear-filters">Clear filters</button>' +
+        '</div><div class="fc-categories" id="fc-categories"></div>' +
+        '<div class="fc-result-count" id="fc-result-count" aria-live="polite"></div>';
     productGrid.parentNode.insertBefore(toolbar, productGrid);
-
     const categories = ["All", "Fresh Fruits", "Vegetables", "Healthy Greens", ...new Set(products.map(p => p.category))];
-
-    $("#fc-categories").innerHTML = categories.map(category => `
-        <button
-            type="button"
-            class="fc-category ${category === "All" ? "active" : ""}"
-            data-category="${category}"
-        >${category}</button>
-    `).join("");
-
-    $("#fc-search").addEventListener("input", event => {
-        searchTerm = event.target.value.trim().toLowerCase();
-        displayProducts();
-    });
-
-    $("#fc-sort").addEventListener("change", event => {
-        sortMode = event.target.value;
-        displayProducts();
-    });
-
+    $("#fc-categories").innerHTML = categories.map(category =>
+        '<button type="button" class="fc-category ' + (category === "All" ? "active" : "") +
+        '" data-category="' + category + '">' + category + '</button>'
+    ).join("");
+    $("#fc-search").addEventListener("input", event => { searchTerm = event.target.value.trim().toLowerCase(); displayProducts(); });
+    $("#fc-sort").addEventListener("change", event => { sortMode = event.target.value; displayProducts(); });
+    $("#fc-min-price").addEventListener("input", event => { minPrice = event.target.value; displayProducts(); });
+    $("#fc-max-price").addEventListener("input", event => { maxPrice = event.target.value; displayProducts(); });
+    $("#fc-stock-filter").addEventListener("change", event => { stockFilter = event.target.value; displayProducts(); });
+    $("#fc-tag-filter").addEventListener("change", event => { tagFilter = event.target.value; displayProducts(); });
+    $("#fc-clear-filters").addEventListener("click", resetProductFilters);
     $("#fc-categories").addEventListener("click", event => {
         const button = event.target.closest("[data-category]");
         if (!button) return;
-
         activeCategory = button.dataset.category;
-
-        document.querySelectorAll(".fc-category").forEach(item => {
-            item.classList.toggle("active", item === button);
-        });
-
+        document.querySelectorAll("#fc-categories .fc-category").forEach(item => item.classList.toggle("active", item === button));
         displayProducts();
     });
+}
+
+function resetProductFilters() {
+    activeCategory = "All"; searchTerm = ""; sortMode = "featured";
+    minPrice = ""; maxPrice = ""; stockFilter = "all"; tagFilter = "all";
+    if ($("#fc-search")) $("#fc-search").value = "";
+    if ($("#fc-sort")) $("#fc-sort").value = "featured";
+    if ($("#fc-min-price")) $("#fc-min-price").value = "";
+    if ($("#fc-max-price")) $("#fc-max-price").value = "";
+    if ($("#fc-stock-filter")) $("#fc-stock-filter").value = "all";
+    if ($("#fc-tag-filter")) $("#fc-tag-filter").value = "all";
+    document.querySelectorAll("#fc-categories .fc-category").forEach(button =>
+        button.classList.toggle("active", button.dataset.category === "All")
+    );
+    displayProducts();
+}
+
+function refreshProductTagOptions() {
+    const select = $("#fc-tag-filter");
+    if (!select) return;
+    const tags = [...new Set(products.map(product => String(product.tag || "").trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b));
+    if (tagFilter !== "all" && !tags.includes(tagFilter)) tagFilter = "all";
+    select.innerHTML = '<option value="all">All tags</option>' + tags.map(tag =>
+        '<option value="' + tag.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;") +
+        '">' + tag.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + '</option>'
+    ).join("");
+    select.value = tagFilter;
 }
 
 let toastTimeout;
@@ -331,56 +357,29 @@ function showToast(message) {
 }
 
 function displayProducts() {
-    let filtered = products.filter(product => {
-        const selectedCategories = fcCategoryGroups[activeCategory];
-        const matchesCategory =
-            activeCategory === "All" ||
-            (selectedCategories
-                ? selectedCategories.includes(product.category)
-                : product.category === activeCategory);
-
-        const matchesSearch =
-            `${product.name} ${product.category} ${product.tag}`
-                .toLowerCase().includes(searchTerm);
-
-        return matchesCategory && matchesSearch;
+    refreshProductTagOptions();
+    const filtered = window.FreshCartProductFilters.filterProducts(products, {
+        activeCategory, searchTerm, sortMode, minPrice, maxPrice, stockFilter, tagFilter
     });
-
-    if (sortMode === "low") filtered.sort((a,b) => a.price - b.price);
-    if (sortMode === "high") filtered.sort((a,b) => b.price - a.price);
-    if (sortMode === "name") filtered.sort((a,b) => a.name.localeCompare(b.name));
-
-    $("#fc-result-count").textContent =
-        `Showing ${filtered.length} of ${products.length} products`;
-
+    $("#fc-result-count").textContent = "Showing " + filtered.length + " of " + products.length + " products";
     if (!filtered.length) {
-        productGrid.innerHTML = `
-            <div class="fc-no-results">
-                <h3>No products found in this selection</h3>
-                <p>Try another search or choose a category with products currently available.</p>
-                <button class="fc-category" id="fc-reset-search">Show all products</button>
-            </div>
-        `;
+        productGrid.innerHTML = '<div class="fc-no-results"><h3>No products found in this selection</h3>' +
+            '<p>Try adjusting your search or filters.</p><button class="fc-category" id="fc-reset-search" type="button">Clear all filters</button></div>';
         return;
     }
-
-    productGrid.innerHTML = filtered.map(product => `
-        <article class="product-card" data-product-detail="${product.id}">
-            <div class="product-image">
-                <img src="${product.image}" alt="${product.name}" loading="lazy">
-                <span class="product-tag">${product.tag}</span><button class="fc-wishlist-heart" type="button" data-wishlist-id="${product.id}" aria-label="Toggle wishlist">♡</button>
-            </div>
-            <div class="product-info">
-                <h3>${product.name}</h3>
-                <p>${product.category} · ${product.unit}</p>
-                <div class="product-bottom">
-                    <span class='product-price'>${formatPrice(product.price)}</span>
-<span class='fc-stock-badge' style='display:inline-block;font-size:11px;font-weight:600;margin-top:6px;color:${Number(product.stock==null?100:product.stock)<=0?'#b42318':Number(product.stock==null?100:product.stock)<=5?'#b54708':'#26734d'}'>${Number(product.stock==null?100:product.stock)<=0?'Out of stock':Number(product.stock)<=5?'Only '+Number(product.stock)+' left':'In stock'}</span>
-<button class='add-button' data-product-id='${product.id}' ${Number(product.stock==null?100:product.stock)<=0?'disabled':''}>${Number(product.stock==null?100:product.stock)<=0?'Out of stock':'+ Add'}</button>
-                </div>
-            </div>
-        </article>
-    `).join("");
+    productGrid.innerHTML = filtered.map(product =>
+        '<article class="product-card" data-product-detail="' + product.id + '">' +
+            '<div class="product-image"><img src="' + product.image + '" alt="' + product.name + '" loading="lazy">' +
+            '<span class="product-tag">' + product.tag + '</span><button class="fc-wishlist-heart" type="button" data-wishlist-id="' + product.id + '" aria-label="Toggle wishlist">♡</button></div>' +
+            '<div class="product-info"><h3>' + product.name + '</h3><p>' + product.category + ' · ' + product.unit + '</p>' +
+            '<div class="product-bottom"><span class="product-price">' + formatPrice(product.price) + '</span>' +
+            '<span class="fc-stock-badge" style="display:inline-block;font-size:11px;font-weight:600;margin-top:6px;color:' +
+            (Number(product.stock == null ? 100 : product.stock) <= 0 ? "#b42318" : Number(product.stock) <= 5 ? "#b54708" : "#26734d") + '">' +
+            (Number(product.stock == null ? 100 : product.stock) <= 0 ? "Out of stock" : Number(product.stock) <= 5 ? "Only " + Number(product.stock) + " left" : "In stock") + '</span>' +
+            '<button class="add-button" data-product-id="' + product.id + '" ' +
+            (Number(product.stock == null ? 100 : product.stock) <= 0 ? "disabled" : "") + '>' +
+            (Number(product.stock == null ? 100 : product.stock) <= 0 ? "Out of stock" : "+ Add") + '</button></div></div></article>'
+    ).join("");
 }
 
 function addToCart(id) {    const product = products.find(p => p.id === id);    if (!product) return;    const stock = Number(product.stock);    if (!Number.isSafeInteger(stock) || stock <= 0) {        showToast(product.name + ' is currently out of stock');        return;    }    const existing = cart.find(item => item.id === id);    if (existing) {        if (existing.quantity >= stock) {            showToast('Only ' + stock + ' available for ' + product.name);            return;        }        existing.quantity++;    } else {        cart.push({...product, quantity: 1});    }    updateCart();    showToast(product.name + ' added to your bag');}function changeQuantity(id, amount) {    const item = cart.find(p => p.id === id);    if (!item) return;    if (amount > 0) {        const product = products.find(p => p.id === id);        if (!product) return;        const stock = Number(product.stock);        if (!Number.isSafeInteger(stock) || item.quantity >= stock) {            showToast('Only ' + stock + ' available for ' + product.name);            return;        }    }    item.quantity += amount;    if (item.quantity <= 0) {        cart = cart.filter(p => p.id !== id);    }    updateCart();}
@@ -422,13 +421,7 @@ function updateCart() {
 
 productGrid.addEventListener("click", event => {
     if (event.target.closest("#fc-reset-search")) {
-        activeCategory = "All";
-        searchTerm = "";
-        $("#fc-search").value = "";
-        document.querySelectorAll(".fc-category").forEach(button => {
-            button.classList.toggle("active", button.dataset.category === "All");
-        });
-        displayProducts();
+        resetProductFilters();
         return;
     }
 
