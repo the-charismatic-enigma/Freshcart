@@ -132,7 +132,7 @@ async function getCustomer(req) {
     const payload = verifyToken(header.slice(7));
     if (!payload || payload.role !== "customer") return null;
 
-    return (await await db.prepare(
+    return (await db.prepare(
         "SELECT id,name,email FROM customers WHERE id = ?"
     ).get(payload.sub)) || null;
 }
@@ -624,7 +624,7 @@ async function route(req, res) {
             );
 
             for (const item of orderProducts) {
-                insertItem.run(
+                await insertItem.run(
                     orderId,
                     item.product.id,
                     item.product.name,
@@ -632,7 +632,7 @@ async function route(req, res) {
                     item.quantity
                 );
 
-                reduceStock.run(item.quantity, item.product.id);
+                await reduceStock.run(item.quantity, item.product.id);
             }
 
             db.exec("COMMIT");
@@ -660,7 +660,7 @@ async function route(req, res) {
             return json(res, 401, { error: "Please log in first." });
         }
 
-        const orders = db.prepare(`
+        const orders = await db.prepare(`
             SELECT id, order_number, total, status, delivery_address, created_at
             FROM orders
             WHERE customer_id = ?
@@ -704,7 +704,7 @@ async function route(req, res) {
         }
 
         if (pathname === "/api/admin/products" && method === "GET") {
-            const products = db.prepare(
+            const products = await db.prepare(
                 "SELECT * FROM products ORDER BY id"
             ).all();
 
@@ -827,7 +827,7 @@ async function route(req, res) {
                 return json(res, 400, { error: "Invalid order status." });
             }
 
-            const result = db.prepare(
+            const result = await db.prepare(
                 "UPDATE orders SET status=? WHERE id=?"
             ).run(status, Number(statusMatch[1]));
 
