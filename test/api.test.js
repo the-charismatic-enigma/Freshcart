@@ -67,6 +67,8 @@ test("FreshCart API and catalogue integration", async t => {
         "orders.html",
         "orders.css",
         "orders.js",
+        "customer-orders-v8.css",
+        "customer-orders-v8.js",
         "order-confirmation.html",
         "order-confirmation.css",
         "order-confirmation.js"
@@ -141,19 +143,28 @@ test("FreshCart API and catalogue integration", async t => {
             }
         });
 
-        await t.test("customer order-history page and tracking assets are served", async () => {
-            const page = await fetch(baseUrl + "/orders.html");
+        await t.test("My Orders is integrated into the FreshCart customer storefront", async () => {
+            const page = await fetch(baseUrl + "/");
             assert.equal(page.status, 200);
             const html = await page.text();
+            assert.match(html, /fc-customer-orders-v8/);
             assert.match(html, /ORDER HISTORY/);
             assert.match(html, /Demo tracking/);
-            assert.match(html, /orders\.css/);
-            assert.match(html, /orders\.js/);
-
-            for (const asset of ["/orders.css", "/orders.js"]) {
+            assert.match(html, /customer-orders-v8\\.css/);
+            assert.match(html, /customer-orders-v8\\.js/);
+            assert.match(html, /#my-orders/);
+            for (const asset of ["/customer-orders-v8.css", "/customer-orders-v8.js"]) {
                 const response = await fetch(baseUrl + asset);
                 assert.equal(response.status, 200);
             }
+        });
+
+        await t.test("legacy My Orders URL forwards customers to the integrated storefront", async () => {
+            const page = await fetch(baseUrl + "/orders.html");
+            assert.equal(page.status, 200);
+            const html = await page.text();
+            assert.match(html, /url=\\/#my-orders/);
+            assert.match(html, /location\\.replace\\('\\/#my-orders'\\)/);
         });
 
         await t.test("standalone order-confirmation page and assets are served", async () => {
