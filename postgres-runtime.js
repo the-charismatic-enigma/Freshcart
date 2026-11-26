@@ -9,9 +9,20 @@ if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is required for the PostgreSQL runtime.");
 }
 
+const connectionUrl = new URL(process.env.DATABASE_URL);
+// node-postgres lets URL SSL parameters override its explicit SSL options.
+// Remove them so the pinned Supabase CA is always used for verification.
+for (const parameter of ["sslmode", "sslrootcert", "sslcert", "sslkey"]) {
+    connectionUrl.searchParams.delete(parameter);
+}
+const supabaseRootCa = fs.readFileSync(
+    path.join(__dirname, "certs", "prod-ca-2021.crt"),
+    "utf8"
+);
+
 const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: true },
+    connectionString: connectionUrl.toString(),
+    ssl: { ca: supabaseRootCa, rejectUnauthorized: true },
     max: 5,
     connectionTimeoutMillis: 10000,
     idleTimeoutMillis: 30000,
