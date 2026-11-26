@@ -559,87 +559,90 @@ async function route(req, res) {
             "FC-" + Date.now() + "-" +
             crypto.randomBytes(3).toString("hex").toUpperCase();
 
-        let total = 0;
-
-        db.exec("BEGIN IMMEDIATE");
-
         try {
-            const orderProducts = [];
+            const order = await db.transaction(async () => {
+                const orderProducts = [];
+                let total = 0;
 
-            for (const item of items) {
-                const id = Number(item.id);
-                const quantity = Number(item.quantity);
+                for (const item of items) {
+                    const id = Number(item.id);
+                    const quantity = Number(item.quantity);
 
-                if (!Number.isSafeInteger(id) ||
-                    !Number.isSafeInteger(quantity) ||
-                    quantity < 1 || quantity > 100) {
-                    throw new Error("Invalid product or quantity.");
+                    if (!Number.isSafeInteger(id) ||
+                        !Number.isSafeInteger(quantity) ||
+                        quantity < 1 || quantity > 100) {
+                        throw new Error("Invalid product or quantity.");
+                    }
+
+                    const productQuery = db.prepare(
+                        "SELECT * FROM products WHERE id = ? AND is_active = 1" +
+                        (db.dialect === "postgres" ? " FOR UPDATE" : "")
+                    );
+                    const product = await productQuery.get(id);
+
+                    if (!product) throw new Error("Product unavailable.");
+
+                    if (product.stock < quantity) {
+                        throw new Error(`${product.name} has insufficient stock.`);
+                    }
+
+                    total += product.price * quantity;
+                    orderProducts.push({ product, quantity });
                 }
 
-                const product = await db.prepare(
-                    "SELECT * FROM products WHERE id = ? AND is_active = 1"
-                ).get(id);
-
-                if (!product) throw new Error("Product unavailable.");
-
-                if (product.stock < quantity) {
-                    throw new Error(`${product.name} has insufficient stock.`);
-                }
-
-                total += product.price * quantity;
-                orderProducts.push({ product, quantity });
-            }
-
-            const orderResult = await db.prepare(`
-                INSERT INTO orders
-                (order_number,customer_id,total,delivery_address,status)
-                VALUES (?,?,?,?,?)
-            `).run(
-                orderNumber,
-                customer.id,
-                total,
-                JSON.stringify(address),
-                "placed"
-            );
-
-            const orderId = Number(orderResult.lastInsertRowid);
-
-            const insertItem = await db.prepare(`
-                INSERT INTO order_items
-                (order_id,product_id,product_name,unit_price,quantity)
-                VALUES (?,?,?,?,?)
-            `);
-
-            const reduceStock = db.prepare(
-                "UPDATE products SET stock = stock - ? WHERE id = ?"
-            );
-
-            for (const item of orderProducts) {
-                await insertItem.run(
-                    orderId,
-                    item.product.id,
-                    item.product.name,
-                    item.product.price,
-                    item.quantity
+                const orderResult = await db.prepare(`
+                    INSERT INTO orders
+                    (order_number,customer_id,total,delivery_address,status)
+                    VALUES (?,?,?,?,?)
+                `).run(
+                    orderNumber,
+                    customer.id,
+                    total,
+                    JSON.stringify(address),
+                    "placed"
                 );
 
-                await reduceStock.run(item.quantity, item.product.id);
-            }
+                const orderId = Number(orderResult.lastInsertRowid);
+                const insertItem = db.prepare(`
+                    INSERT INTO order_items
+                    (order_id,product_id,product_name,unit_price,quantity)
+                    VALUES (?,?,?,?,?)
+                `);
+                const reduceStock = db.prepare(
+                    "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?"
+                );
 
-            db.exec("COMMIT");
+                for (const item of orderProducts) {
+                    await insertItem.run(
+                        orderId,
+                        item.product.id,
+                        item.product.name,
+                        item.product.price,
+                        item.quantity
+                    );
+
+                    const stockUpdate = await reduceStock.run(
+                        item.quantity, item.product.id, item.quantity
+                    );
+                    if (stockUpdate.changes !== 1) {
+                        throw new Error(`${item.product.name} has insufficient stock.`);
+                    }
+                }
+
+                return { id: orderId, total };
+            });
 
             return json(res, 201, {
                 success: true,
                 order: {
-                    id: orderId,
+                    id: order.id,
                     orderNumber,
-                    total,
+                    total: order.total,
                     status: "placed"
                 },
                 message: "Demo order created successfully."
             });
         } catch (error) {
-            db.exec("ROLLBACK");
             return json(res, 400, { error: error.message });
         }
     }
