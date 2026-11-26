@@ -125,16 +125,16 @@ function verifyToken(token) {
     }
 }
 
-function getCustomer(req) {
+async function getCustomer(req) {
     const header = req.headers.authorization || "";
     if (!header.startsWith("Bearer ")) return null;
 
     const payload = verifyToken(header.slice(7));
     if (!payload || payload.role !== "customer") return null;
 
-    return db.prepare(
+    return (await await db.prepare(
         "SELECT id,name,email FROM customers WHERE id = ?"
-    ).get(payload.sub) || null;
+    ).get(payload.sub)) || null;
 }
 
 function requireAdmin(req) {
@@ -190,7 +190,7 @@ async function route(req, res) {
     }
 
     if (pathname === "/api/products" && method === "GET") {
-        const products = db.prepare(
+        const products = await db.prepare(
             "SELECT * FROM products WHERE is_active = 1 ORDER BY id"
         ).all();
 
@@ -224,7 +224,7 @@ async function route(req, res) {
         const hash = (await scrypt(password, salt, 64)).toString("hex");
 
         try {
-            const result = db.prepare(`
+            const result = await db.prepare(`
                 INSERT INTO customers (name,email,password_hash,password_salt)
                 VALUES (?,?,?,?)
             `).run(name, email, hash, salt);
@@ -253,7 +253,7 @@ async function route(req, res) {
         const email = String(body.email || "").trim().toLowerCase();
         const password = String(body.password || "");
 
-        const customer = db.prepare(
+        const customer = await db.prepare(
             "SELECT * FROM customers WHERE email = ?"
         ).get(email);
 
@@ -283,7 +283,7 @@ async function route(req, res) {
     }
 
     if (pathname === "/api/auth/me" && method === "GET") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
 
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
@@ -294,7 +294,7 @@ async function route(req, res) {
 
     // FRESHCART V8: authenticated customer profile and address book
     if (pathname === "/api/customer/profile" && method === "PATCH") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
         }
@@ -306,8 +306,8 @@ async function route(req, res) {
             return json(res, 400, { error: "Name must be between 2 and 80 characters." });
         }
 
-        db.prepare("UPDATE customers SET name = ? WHERE id = ?").run(name, customer.id);
-        const updated = db.prepare(
+        await db.prepare("UPDATE customers SET name = ? WHERE id = ?").run(name, customer.id);
+        const updated = await db.prepare(
             "SELECT id, name, email FROM customers WHERE id = ?"
         ).get(customer.id);
 
@@ -315,12 +315,12 @@ async function route(req, res) {
     }
 
     if (pathname === "/api/customer/addresses" && method === "GET") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
         }
 
-        const addresses = db.prepare(`
+        const addresses = await db.prepare(`
             SELECT id, label, recipient_name, phone, pincode, line1, city,
                    is_default, created_at, updated_at
             FROM customer_addresses
@@ -332,7 +332,7 @@ async function route(req, res) {
     }
 
     if (pathname === "/api/customer/addresses" && method === "POST") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
         }
@@ -359,7 +359,7 @@ async function route(req, res) {
             });
         }
 
-        const count = db.prepare(
+        const count = await db.prepare(
             "SELECT COUNT(*) AS count FROM customer_addresses WHERE customer_id = ?"
         ).get(customer.id).count;
         const makeDefault = body.is_default === true || count === 0;
@@ -367,12 +367,12 @@ async function route(req, res) {
         db.exec("BEGIN IMMEDIATE");
         try {
             if (makeDefault) {
-                db.prepare(
+                await db.prepare(
                     "UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?"
                 ).run(customer.id);
             }
 
-            const result = db.prepare(`
+            const result = await db.prepare(`
                 INSERT INTO customer_addresses
                 (customer_id, label, recipient_name, phone, pincode, line1, city, is_default)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -382,7 +382,7 @@ async function route(req, res) {
                 address.city, makeDefault ? 1 : 0
             );
 
-            const saved = db.prepare(`
+            const saved = await db.prepare(`
                 SELECT id, label, recipient_name, phone, pincode, line1, city,
                        is_default, created_at, updated_at
                 FROM customer_addresses WHERE id = ? AND customer_id = ?
@@ -401,13 +401,13 @@ async function route(req, res) {
     );
 
     if (customerAddressMatch && method === "PATCH") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
         }
 
         const addressId = Number(customerAddressMatch[1]);
-        const existing = db.prepare(`
+        const existing = await db.prepare(`
             SELECT id, label, recipient_name, phone, pincode, line1, city, is_default
             FROM customer_addresses WHERE id = ? AND customer_id = ?
         `).get(addressId, customer.id);
@@ -419,10 +419,10 @@ async function route(req, res) {
         if (customerAddressMatch[2] === "/default") {
             db.exec("BEGIN IMMEDIATE");
             try {
-                db.prepare(
+                await db.prepare(
                     "UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?"
                 ).run(customer.id);
-                db.prepare(`
+                await db.prepare(`
                     UPDATE customer_addresses
                     SET is_default = 1, updated_at = CURRENT_TIMESTAMP
                     WHERE id = ? AND customer_id = ?
@@ -460,12 +460,12 @@ async function route(req, res) {
         db.exec("BEGIN IMMEDIATE");
         try {
             if (makeDefault) {
-                db.prepare(
+                await db.prepare(
                     "UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?"
                 ).run(customer.id);
             }
 
-            db.prepare(`
+            await db.prepare(`
                 UPDATE customer_addresses
                 SET label = ?, recipient_name = ?, phone = ?, pincode = ?,
                     line1 = ?, city = ?, is_default = CASE WHEN ? = 1 THEN 1 ELSE is_default END,
@@ -483,7 +483,7 @@ async function route(req, res) {
             throw error;
         }
 
-        const updated = db.prepare(`
+        const updated = await db.prepare(`
             SELECT id, label, recipient_name, phone, pincode, line1, city,
                    is_default, created_at, updated_at
             FROM customer_addresses WHERE id = ? AND customer_id = ?
@@ -493,13 +493,13 @@ async function route(req, res) {
     }
 
     if (customerAddressMatch && method === "DELETE") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
         }
 
         const addressId = Number(customerAddressMatch[1]);
-        const existing = db.prepare(`
+        const existing = await db.prepare(`
             SELECT id, is_default FROM customer_addresses
             WHERE id = ? AND customer_id = ?
         `).get(addressId, customer.id);
@@ -510,18 +510,18 @@ async function route(req, res) {
 
         db.exec("BEGIN IMMEDIATE");
         try {
-            db.prepare(
+            await db.prepare(
                 "DELETE FROM customer_addresses WHERE id = ? AND customer_id = ?"
             ).run(addressId, customer.id);
 
             if (existing.is_default) {
-                const next = db.prepare(`
+                const next = await db.prepare(`
                     SELECT id FROM customer_addresses
                     WHERE customer_id = ? ORDER BY id DESC LIMIT 1
                 `).get(customer.id);
 
                 if (next) {
-                    db.prepare(`
+                    await db.prepare(`
                         UPDATE customer_addresses
                         SET is_default = 1, updated_at = CURRENT_TIMESTAMP
                         WHERE id = ? AND customer_id = ?
@@ -538,7 +538,7 @@ async function route(req, res) {
         return json(res, 200, { success: true });
     }
     if (pathname === "/api/orders" && method === "POST") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
 
         if (!customer) {
             return json(res, 401, { error: "Please log in first." });
@@ -585,7 +585,7 @@ async function route(req, res) {
                     throw new Error("Invalid product or quantity.");
                 }
 
-                const product = db.prepare(
+                const product = await db.prepare(
                     "SELECT * FROM products WHERE id = ? AND is_active = 1"
                 ).get(id);
 
@@ -599,7 +599,7 @@ async function route(req, res) {
                 orderProducts.push({ product, quantity });
             }
 
-            const orderResult = db.prepare(`
+            const orderResult = await db.prepare(`
                 INSERT INTO orders
                 (order_number,customer_id,total,delivery_address,status)
                 VALUES (?,?,?,?,?)
@@ -613,7 +613,7 @@ async function route(req, res) {
 
             const orderId = Number(orderResult.lastInsertRowid);
 
-            const insertItem = db.prepare(`
+            const insertItem = await db.prepare(`
                 INSERT INTO order_items
                 (order_id,product_id,product_name,unit_price,quantity)
                 VALUES (?,?,?,?,?)
@@ -654,7 +654,7 @@ async function route(req, res) {
     }
 
     if (pathname === "/api/orders" && method === "GET") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
 
         if (!customer) {
             return json(res, 401, { error: "Please log in first." });
@@ -667,7 +667,7 @@ async function route(req, res) {
             ORDER BY id DESC
         `).all(customer.id);
 
-        const getItems = db.prepare(`
+        const getItems = await db.prepare(`
             SELECT product_id, product_name, unit_price, quantity
             FROM order_items
             WHERE order_id = ?
@@ -730,7 +730,7 @@ async function route(req, res) {
                 return json(res, 400, { error: "Invalid product details." });
             }
 
-            const result = db.prepare(`
+            const result = await db.prepare(`
                 INSERT INTO products
                 (name,category,price,unit,image,description,stock,tag)
                 VALUES (?,?,?,?,?,?,?,?)
@@ -752,7 +752,7 @@ async function route(req, res) {
         if (productMatch && method === "PATCH") {
             const id = Number(productMatch[1]);
             const body = await readBody(req);
-            const current = db.prepare(
+            const current = await db.prepare(
                 "SELECT * FROM products WHERE id = ?"
             ).get(id);
 
@@ -766,7 +766,7 @@ async function route(req, res) {
                 return json(res, 400, { error: "Invalid price or stock." });
             }
 
-            db.prepare(`
+            await db.prepare(`
                 UPDATE products
                 SET price=?,stock=?,is_active=?,description=?
                 WHERE id=?
@@ -782,7 +782,7 @@ async function route(req, res) {
         }
 
         if (pathname === "/api/admin/orders" && method === "GET") {
-            const rows = db.prepare(`
+            const rows = await db.prepare(`
                 SELECT o.id,o.order_number,o.total,o.status,o.created_at,
                        o.delivery_address,
                        c.name AS customer_name,c.email AS customer_email
@@ -791,7 +791,7 @@ async function route(req, res) {
                 ORDER BY o.id DESC
             `).all();
 
-            const itemQuery = db.prepare(`
+            const itemQuery = await db.prepare(`
                 SELECT product_id,product_name,unit_price,quantity
                 FROM order_items
                 WHERE order_id = ?
