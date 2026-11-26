@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
+const { AsyncLocalStorage } = require("node:async_hooks");
 
 const DATA_DIR = process.env.FRESHCART_DATA_DIR || path.join(__dirname, "data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -143,34 +144,53 @@ if (!catalogueAlreadyApplied) {
 }
 
 const sqlite = db;
+const transactionContext = new AsyncLocalStorage();
+let lockTail = Promise.resolve();
+
+async function withDatabaseLock(work) {
+    if (transactionContext.getStore()) return work();
+
+    let release;
+    const previous = lockTail;
+    lockTail = new Promise(resolve => { release = resolve; });
+    await previous;
+    try {
+        return await work();
+    } finally {
+        release();
+    }
+}
+
 const asyncDb = {
     prepare(sql) {
         const statement = sqlite.prepare(sql);
         return {
             async get(...values) {
-                return statement.get(...values);
+                return withDatabaseLock(() => statement.get(...values));
             },
             async all(...values) {
-                return statement.all(...values);
+                return withDatabaseLock(() => statement.all(...values));
             },
             async run(...values) {
-                return statement.run(...values);
+                return withDatabaseLock(() => statement.run(...values));
             }
         };
     },
     async exec(sql) {
-        return sqlite.exec(sql);
+        return withDatabaseLock(() => sqlite.exec(sql));
     },
     async transaction(work) {
-        sqlite.exec("BEGIN IMMEDIATE");
-        try {
-            const result = await work();
-            sqlite.exec("COMMIT");
-            return result;
-        } catch (error) {
-            sqlite.exec("ROLLBACK");
-            throw error;
-        }
+        return withDatabaseLock(async () => {
+            sqlite.exec("BEGIN IMMEDIATE");
+            try {
+                const result = await transactionContext.run(true, work);
+                sqlite.exec("COMMIT");
+                return result;
+            } catch (error) {
+                sqlite.exec("ROLLBACK");
+                throw error;
+            }
+        });
     },
     close() {
         return sqlite.close();
