@@ -69,7 +69,7 @@ test("Supabase schema stays private and protected by row-level security", () => 
 });
 
 test("case-insensitive customer email uniqueness is enforced", () => {
-    assert.match(schema, /CREATE UNIQUE INDEX customers_email_lower_uq ON app\\.customers \\(lower\\(email\\)\\)/i);
+    assert.ok(schema.includes("CREATE UNIQUE INDEX customers_email_lower_uq ON app.customers (lower(email))"));
 });
 
 test("order-item product index migration is safe to re-run", () => {
