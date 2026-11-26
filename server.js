@@ -3,11 +3,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { promisify } = require("node:util");
-const { db } = require("./database");
+const { db, ready } = require("./database");
 
 const scrypt = promisify(crypto.scrypt);
 const ROOT = __dirname;
 const DATA_DIR = process.env.FRESHCART_DATA_DIR || path.join(ROOT, "data");
+fs.mkdirSync(DATA_DIR, { recursive: true });
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
 
@@ -912,25 +913,29 @@ const server = http.createServer((req, res) => {
     });
 });
 
-server.listen(PORT, HOST, () => {
+ready.then(() => {
+    server.listen(PORT, HOST, () => {
     console.log("");
     console.log("====================================");
     console.log(" FRESHCART V4 API SERVER");
     console.log("====================================");
     console.log(`Local URL: http://${HOST}:${PORT}`);
     console.log(`API health: http://${HOST}:${PORT}/api/health`);
-    console.log("Database: data/freshcart.sqlite");
+    console.log("Database: " + (db.dialect === "postgres" ? "Supabase PostgreSQL" : "local SQLite"));
     console.log("Admin key: data/admin-key.txt");
     console.log("Token secret: stored locally");
     console.log("");
     console.log("Development server is ready.");
+    });
+}).catch(error => {
+    console.error("FreshCart database startup failed:", error.message);
+    process.exitCode = 1;
 });
 
 function shutdown() {
     console.log("\nShutting down FreshCart...");
     server.close(() => {
-        db.close();
-        process.exit(0);
+        Promise.resolve(db.close()).finally(() => process.exit(0));
     });
 }
 
