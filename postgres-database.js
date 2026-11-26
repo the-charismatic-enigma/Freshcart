@@ -51,7 +51,12 @@ function toPostgresParameters(sql, values) {
 }
 
 function normalizeSql(sql) {
-    return sql.replace(/^\s*INSERT\s+OR\s+IGNORE\s+INTO\s+/i, "INSERT INTO ");
+    if (!/^\\s*INSERT\\s+OR\\s+IGNORE\\s+INTO\\s+/i.test(sql)) {
+        return sql;
+    }
+
+    const normalized = sql.replace(/^\\s*INSERT\\s+OR\\s+IGNORE\\s+INTO\\s+/i, "INSERT INTO ");
+    return normalized.replace(/;?\\s*$/, " ON CONFLICT DO NOTHING");
 }
 
 function createPostgresDatabase({ pool, ownsPool = false }) {
