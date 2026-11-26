@@ -7,7 +7,6 @@ const itemCount = document.getElementById("item-count");
 const subtotalElement = document.getElementById("checkout-subtotal");
 const totalElement = document.getElementById("checkout-total");
 const checkoutForm = document.getElementById("checkout-form");
-const confirmation = document.getElementById("confirmation");
 const submitButton = checkoutForm.querySelector(".place-order-button");
 
 const API_BASE = "";
@@ -164,11 +163,6 @@ function preparePaymentDemo() {
             "Demo order only. No payment is collected. Do not enter real payment details.";
     }
 
-    const confirmationText = confirmation.querySelector("p");
-    if (confirmationText) {
-        confirmationText.textContent =
-            "Your demo order has been saved in the FreshCart demo database.";
-    }
 }
 
 function checkAuthentication() {
@@ -268,28 +262,11 @@ async function placeOrder(event) {
             return;
         }
 
-        document.getElementById("order-reference").textContent =
-            data.order.orderNumber || "Order #" + data.order.id;
-
-        let totalLine = document.getElementById("fc-confirmation-total");
-
-        if (!totalLine) {
-            totalLine = document.createElement("p");
-            totalLine.id = "fc-confirmation-total";
-            totalLine.style.cssText =
-                "margin:12px 0;font-weight:700;color:#245b38;";
-            document.querySelector(".confirmation-number")
-                .appendChild(totalLine);
-        }
-
-        totalLine.textContent =
-            "Server-confirmed demo order total: " + formatPrice(data.order.total);
-
-        checkoutForm.classList.add("hidden");
-        document.querySelector(".page-heading").classList.add("hidden");
-        confirmation.classList.remove("hidden");
-
+        const orderReference = data.order.orderNumber || String(data.order.id);
         sessionStorage.removeItem("freshcartCheckoutCart");
+        window.location.assign(
+            "order-confirmation.html?order=" + encodeURIComponent(orderReference)
+        );
 
     } catch (error) {
         console.error("FreshCart order request failed:", error);
