@@ -152,7 +152,8 @@ test("FreshCart API and catalogue integration", async t => {
             assert.match(html, /Demo tracking/);
             assert.ok(html.includes("customer-orders-v8.css"));
             assert.ok(html.includes("customer-orders-v8.js"));
-            assert.match(html, /#my-orders/);
+            const ordersScript = fs.readFileSync(path.join(isolatedRoot, "customer-orders-v8.js"), "utf8");
+            assert.ok(ordersScript.includes("fc-orders-nav-link"));
             for (const asset of ["/customer-orders-v8.css", "/customer-orders-v8.js"]) {
                 const response = await fetch(baseUrl + asset);
                 assert.equal(response.status, 200);
