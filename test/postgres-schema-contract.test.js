@@ -75,3 +75,15 @@ test("case-insensitive customer email uniqueness is enforced", () => {
 test("order-item product index migration is safe to re-run", () => {
     assert.match(indexMigration, /CREATE INDEX IF NOT EXISTS idx_order_items_product/i);
 });
+
+test("Supabase schema preserves relational constraints and lookup indexes", () => {
+    assert.match(schema, /customer_id integer NOT NULL REFERENCES app\\.customers\\(id\\)/i);
+    assert.match(schema, /order_id integer NOT NULL REFERENCES app\\.orders\\(id\\) ON DELETE CASCADE/i);
+    assert.match(schema, /product_id integer NOT NULL REFERENCES app\\.products\\(id\\)/i);
+    assert.ok(schema.includes("CREATE INDEX idx_orders_customer ON app.orders(customer_id)"));
+    assert.ok(schema.includes("CREATE INDEX idx_order_items_order ON app.order_items(order_id)"));
+    assert.ok(schema.includes("CREATE INDEX idx_customer_addresses_customer ON app.customer_addresses(customer_id)"));
+    assert.match(schema, /CHECK \\(price >= 0\\)/i);
+    assert.match(schema, /CHECK \\(stock >= 0\\)/i);
+    assert.match(schema, /CHECK \\(quantity > 0\\)/i);
+});
