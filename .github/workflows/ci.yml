@@ -6,6 +6,7 @@ on:
       - product-catalogue-v1
       - main
       - fix/ci-cache-config
+      - feature/supabase-postgres-integration-v1
   pull_request:
     branches:
       - main
