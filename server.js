@@ -242,7 +242,7 @@ async function route(req, res) {
                 token: createCustomerToken(customer)
             });
         } catch (error) {
-            if (String(error.message).includes("UNIQUE")) {
+            if (error.code === "23505" || String(error.message).toUpperCase().includes("UNIQUE")) {
                 return json(res, 409, { error: "Email already registered." });
             }
             throw error;
