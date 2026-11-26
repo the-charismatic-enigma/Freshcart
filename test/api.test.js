@@ -141,6 +141,21 @@ test("FreshCart API and catalogue integration", async t => {
             }
         });
 
+        await t.test("customer order-history page and tracking assets are served", async () => {
+            const page = await fetch(baseUrl + "/orders.html");
+            assert.equal(page.status, 200);
+            const html = await page.text();
+            assert.match(html, /ORDER HISTORY/);
+            assert.match(html, /Demo tracking/);
+            assert.match(html, /orders\.css/);
+            assert.match(html, /orders\.js/);
+
+            for (const asset of ["/orders.css", "/orders.js"]) {
+                const response = await fetch(baseUrl + asset);
+                assert.equal(response.status, 200);
+            }
+        });
+
         await t.test("standalone order-confirmation page and assets are served", async () => {
             const page = await fetch(baseUrl + "/order-confirmation.html");
             assert.equal(page.status, 200);

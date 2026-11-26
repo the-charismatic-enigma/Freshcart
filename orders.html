@@ -1,6 +1,64 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101511"><title>My Orders | FreshCart</title><link rel="stylesheet" href="/orders.css"><script src="/orders.js" defer></script></head><body>
-<header class="top"><a class="brand" href="/"><b>F</b><span>fresh<span>cart</span><small>THOUGHTFUL SHOPPING</small></span></a><nav><a href="/">Store</a><a class="on" href="/orders.html">My orders</a><button id="refresh" title="Refresh orders">â†»</button></nav></header>
-<main class="wrap"><section class="hero"><div><p class="eyebrow">YOUR FRESHCART ACCOUNT</p><h1>Every order.<br><i>In one place.</i></h1><p class="sub">Your shopping, thoughtfully organised. Follow each order and find every detail whenever you need it.</p></div><div class="seal"><strong>FC</strong><small>YOUR<br>JOURNEY</small></div></section>
-<section class="stats"><article><small>ALL ORDERS</small><strong id="allCount">â€”</strong><span>Shopping history</span></article><article><small>IN PROGRESS</small><strong id="activeCount">â€”</strong><span>Moving towards you</span></article><article><small>DELIVERED</small><strong id="deliveredCount">â€”</strong><span>Completed orders</span></article></section>
-<section class="history"><div class="heading"><div><p class="eyebrow">ORDER HISTORY</p><h2>Your orders</h2></div><small id="updated">Not yet updated</small></div><div class="tools"><label class="search">âŒ• <input id="search" type="search" placeholder="Search order number or productâ€¦"></label><div class="filters"><button class="selected" data-filter="all">All</button><button data-filter="active">In progress</button><button data-filter="delivered">Delivered</button><button data-filter="cancelled">Cancelled</button></div></div><div id="message" class="message">Loading your ordersâ€¦</div><div id="list" class="list"></div><section id="empty" class="empty hidden"><div>âœ³</div><h3 id="emptyTitle">Your next favourite thing is waiting.</h3><p id="emptyText">When you place an order, it will appear here.</p><a href="/" class="cta">Explore FreshCart â†’</a></section></section><footer><b>FRESHCART</b><span>Made for a better everyday.</span><a href="/">Continue shopping â†’</a></footer></main>
-<dialog id="details"><div class="dialogHead"><div><p class="eyebrow">ORDER DETAILS</p><h2 id="detailTitle">Order</h2></div><button id="close" class="close">Ã—</button></div><div id="detailContent"></div><div class="actions"><button id="print" class="outline">Print details</button><button id="done" class="cta">Done</button></div></dialog><div id="toast" class="toast"></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101511">
+  <meta name="description" content="Review your FreshCart demo orders and follow their simulated status updates.">
+  <title>My Orders | FreshCart</title>
+  <link rel="stylesheet" href="/orders.css">
+  <script src="/orders.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="FreshCart home"><b>F</b><span>fresh<span>cart</span><small>THOUGHTFUL SHOPPING</small></span></a>
+    <nav aria-label="Main navigation">
+      <a href="/">Store</a>
+      <a class="on" href="/orders.html" aria-current="page">My orders</a>
+      <button id="refresh" type="button" title="Refresh orders" aria-label="Refresh orders">↻</button>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">YOUR FRESHCART ACCOUNT</p>
+        <h1>Every order.<br><i>In one place.</i></h1>
+        <p class="sub">Review your demo order history, open each receipt, and follow its latest simulated status.</p>
+      </div>
+      <div class="seal" aria-hidden="true"><strong>FC</strong><small>YOUR<br>JOURNEY</small></div>
+    </section>
+    <aside class="demo-note" role="note"><strong>Demo tracking</strong><span>Order statuses are sample updates for this demonstration. This page does not provide live driver location, real dispatch, or delivery services.</span></aside>
+    <section class="stats" aria-label="Order summary">
+      <article><small>ALL ORDERS</small><strong id="allCount">—</strong><span>Shopping history</span></article>
+      <article><small>IN PROGRESS</small><strong id="activeCount">—</strong><span>Moving through demo stages</span></article>
+      <article><small>DELIVERED</small><strong id="deliveredCount">—</strong><span>Completed demo orders</span></article>
+    </section>
+    <section class="history">
+      <div class="heading"><div><p class="eyebrow">ORDER HISTORY</p><h2>Your orders</h2></div><small id="updated">Not yet updated</small></div>
+      <div class="tools">
+        <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search order number or product…" autocomplete="off"></label>
+        <div class="filters" role="group" aria-label="Filter orders">
+          <button class="selected" type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="active" aria-pressed="false">In progress</button>
+          <button type="button" data-filter="delivered" aria-pressed="false">Delivered</button>
+          <button type="button" data-filter="cancelled" aria-pressed="false">Cancelled</button>
+        </div>
+      </div>
+      <div id="message" class="message" role="status" aria-live="polite">Loading your orders…</div>
+      <div id="list" class="list"></div>
+      <section id="empty" class="empty hidden">
+        <div aria-hidden="true">✳</div><h3 id="emptyTitle">Your next favourite thing is waiting.</h3>
+        <p id="emptyText">When you place a demo order, it will appear here.</p>
+        <a href="/" class="cta">Explore FreshCart →</a>
+      </section>
+    </section>
+    <footer><b>FRESHCART</b><span>Demo experience · Sample orders only</span><a href="/">Continue shopping →</a></footer>
+  </main>
+  <dialog id="details" aria-labelledby="detailTitle">
+    <div class="dialogHead"><div><p class="eyebrow">ORDER DETAILS &amp; DEMO TRACKING</p><h2 id="detailTitle">Order</h2></div><button id="close" class="close" type="button" aria-label="Close order details">×</button></div>
+    <div id="detailContent"></div>
+    <div class="actions"><button id="print" class="outline" type="button">Print details</button><button id="done" class="cta" type="button">Done</button></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
