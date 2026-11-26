@@ -137,3 +137,26 @@ test("failed transaction rolls back and releases its connection", async () => {
         "RELEASE"
     ]);
 });
+
+test("catalogue migration inserts do not request a nonexistent identity column", async () => {
+    let captured;
+    const pool = {
+        async query(sql) {
+            captured = sql;
+            return { rows: [], rowCount: 1 };
+        },
+        async connect() {
+            throw new Error("Unexpected transaction connection.");
+        }
+    };
+    const db = createPostgresDatabase({ pool });
+
+    await db.prepare(
+        "INSERT INTO catalogue_migrations (version) VALUES (?)"
+    ).run("catalogue-v1");
+
+    assert.equal(
+        captured,
+        "INSERT INTO catalogue_migrations (version) VALUES ($1)"
+    );
+});
