@@ -66,7 +66,10 @@ test("FreshCart API and catalogue integration", async t => {
         "customer-account-v8.js",
         "orders.html",
         "orders.css",
-        "orders.js"
+        "orders.js",
+        "order-confirmation.html",
+        "order-confirmation.css",
+        "order-confirmation.js"
     ];
 
     for (const file of files) {
@@ -135,6 +138,20 @@ test("FreshCart API and catalogue integration", async t => {
                 assert.ok(Number.isFinite(product.stock));
                 assert.match(product.image, /^https:\/\//);
                 assert.equal(Object.hasOwn(product, "password_hash"), false);
+            }
+        });
+
+        await t.test("standalone order-confirmation page and assets are served", async () => {
+            const page = await fetch(baseUrl + "/order-confirmation.html");
+            assert.equal(page.status, 200);
+            const html = await page.text();
+            assert.match(html, /order-confirmation\.css/);
+            assert.match(html, /order-confirmation\.js/);
+            assert.match(html, /DEMO ORDER CONFIRMED/);
+
+            for (const asset of ["/order-confirmation.css", "/order-confirmation.js"]) {
+                const response = await fetch(baseUrl + asset);
+                assert.equal(response.status, 200);
             }
         });
 
