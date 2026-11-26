@@ -674,7 +674,7 @@ async function route(req, res) {
             ORDER BY id ASC
         `);
 
-        const detailedOrders = orders.map(order => {
+        const detailedOrders = await Promise.all(orders.map(async order => {
             let deliveryAddress = order.delivery_address;
 
             if (typeof deliveryAddress === "string") {
@@ -688,9 +688,9 @@ async function route(req, res) {
             return {
                 ...order,
                 delivery_address: deliveryAddress,
-                items: getItems.all(order.id)
+                items: await getItems.all(order.id)
             };
-        });
+        }));
 
         return json(res, 200, {
             success: true,
@@ -797,11 +797,13 @@ async function route(req, res) {
                 WHERE order_id = ?
             `);
 
-            const orders = rows.map(order => {
+            const orders = await Promise.all(rows.map(async order => {
                 let deliveryAddress = {};
 
                 try {
-                    deliveryAddress = JSON.parse(order.delivery_address || "{}");
+                    deliveryAddress = typeof order.delivery_address === "string"
+                        ? JSON.parse(order.delivery_address || "{}")
+                        : (order.delivery_address || {});
                 } catch {
                     deliveryAddress = {};
                 }
@@ -809,9 +811,9 @@ async function route(req, res) {
                 return {
                     ...order,
                     delivery_address: deliveryAddress,
-                    items: itemQuery.all(order.id)
+                    items: await itemQuery.all(order.id)
                 };
-            });
+            }));
 
             return json(res, 200, { success: true, orders });
         }
