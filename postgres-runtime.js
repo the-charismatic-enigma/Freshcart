@@ -4,31 +4,19 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { Pool } = require("pg");
 const { createPostgresDatabase } = require("./postgres-database");
+const { buildPostgresPoolConfig } = require("./postgres-connection");
 
 if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is required for the PostgreSQL runtime.");
 }
 
-const connectionUrl = new URL(process.env.DATABASE_URL);
-// node-postgres lets URL SSL parameters override its explicit SSL options.
-// Remove them so the pinned Supabase CA is always used for verification.
-for (const parameter of ["sslmode", "sslrootcert", "sslcert", "sslkey"]) {
-    connectionUrl.searchParams.delete(parameter);
-}
 const supabaseRootCa = fs.readFileSync(
     path.join(__dirname, "certs", "prod-ca-2021.crt"),
     "utf8"
 );
-
-const pool = new Pool({
-    connectionString: connectionUrl.toString(),
-    ssl: { ca: supabaseRootCa, rejectUnauthorized: true },
-    max: 5,
-    connectionTimeoutMillis: 10000,
-    idleTimeoutMillis: 30000,
-    options: "-c search_path=app",
-    application_name: "freshcart-web"
-});
+const pool = new Pool(
+    buildPostgresPoolConfig(process.env.DATABASE_URL, supabaseRootCa)
+);
 
 pool.on("error", () => {
     console.error("FreshCart PostgreSQL pool reported an idle connection error.");
