@@ -150,8 +150,8 @@ test("FreshCart API and catalogue integration", async t => {
             assert.match(html, /fc-customer-orders-v8/);
             assert.match(html, /ORDER HISTORY/);
             assert.match(html, /Demo tracking/);
-            assert.match(html, /customer-orders-v8\\.css/);
-            assert.match(html, /customer-orders-v8\\.js/);
+            assert.ok(html.includes("customer-orders-v8.css"));
+            assert.ok(html.includes("customer-orders-v8.js"));
             assert.match(html, /#my-orders/);
             for (const asset of ["/customer-orders-v8.css", "/customer-orders-v8.js"]) {
                 const response = await fetch(baseUrl + asset);
@@ -163,8 +163,8 @@ test("FreshCart API and catalogue integration", async t => {
             const page = await fetch(baseUrl + "/orders.html");
             assert.equal(page.status, 200);
             const html = await page.text();
-            assert.match(html, /url=\\/#my-orders/);
-            assert.match(html, /location\\.replace\\('\\/#my-orders'\\)/);
+            assert.ok(html.includes("url=/" + hash + "my-orders"));
+            assert.ok(html.includes("window.location.replace('/" + hash + "my-orders')"));
         });
 
         await t.test("standalone order-confirmation page and assets are served", async () => {
