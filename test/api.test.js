@@ -147,8 +147,8 @@ test("FreshCart API and catalogue integration", async t => {
             const html = await page.text();
             assert.match(html, /ORDER HISTORY/);
             assert.match(html, /Demo tracking/);
-            assert.match(html, /orders\\.css/);
-            assert.match(html, /orders\\.js/);
+            assert.match(html, /orders\.css/);
+            assert.match(html, /orders\.js/);
 
             for (const asset of ["/orders.css", "/orders.js"]) {
                 const response = await fetch(baseUrl + asset);
