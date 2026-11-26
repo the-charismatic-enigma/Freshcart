@@ -142,4 +142,39 @@ if (!catalogueAlreadyApplied) {
     }
 }
 
-module.exports = { db, DB_PATH };
+const sqlite = db;
+const asyncDb = {
+    prepare(sql) {
+        const statement = sqlite.prepare(sql);
+        return {
+            async get(...values) {
+                return statement.get(...values);
+            },
+            async all(...values) {
+                return statement.all(...values);
+            },
+            async run(...values) {
+                return statement.run(...values);
+            }
+        };
+    },
+    async exec(sql) {
+        return sqlite.exec(sql);
+    },
+    async transaction(work) {
+        sqlite.exec("BEGIN IMMEDIATE");
+        try {
+            const result = await work();
+            sqlite.exec("COMMIT");
+            return result;
+        } catch (error) {
+            sqlite.exec("ROLLBACK");
+            throw error;
+        }
+    },
+    close() {
+        return sqlite.close();
+    }
+};
+
+module.exports = { db: asyncDb, DB_PATH, dialect: "sqlite" };
