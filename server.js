@@ -359,13 +359,16 @@ async function route(req, res) {
             });
         }
 
-        const count = await db.prepare(
+        const count = Number((await db.prepare(
             "SELECT COUNT(*) AS count FROM customer_addresses WHERE customer_id = ?"
-        ).get(customer.id).count;
+        ).get(customer.id)).count);
         const makeDefault = body.is_default === true || count === 0;
 
-        db.exec("BEGIN IMMEDIATE");
-        try {
+        const saved = await db.transaction(async () => {
+            if (db.dialect === "postgres") {
+                await db.prepare("SELECT id FROM customers WHERE id = ? FOR UPDATE").get(customer.id);
+            }
+
             if (makeDefault) {
                 await db.prepare(
                     "UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?"
@@ -382,18 +385,14 @@ async function route(req, res) {
                 address.city, makeDefault ? 1 : 0
             );
 
-            const saved = await db.prepare(`
+            return db.prepare(`
                 SELECT id, label, recipient_name, phone, pincode, line1, city,
                        is_default, created_at, updated_at
                 FROM customer_addresses WHERE id = ? AND customer_id = ?
             `).get(Number(result.lastInsertRowid), customer.id);
+        });
 
-            db.exec("COMMIT");
-            return json(res, 201, { success: true, address: saved });
-        } catch (error) {
-            db.exec("ROLLBACK");
-            throw error;
-        }
+        return json(res, 201, { success: true, address: saved });
     }
 
     const customerAddressMatch = pathname.match(
@@ -417,8 +416,10 @@ async function route(req, res) {
         }
 
         if (customerAddressMatch[2] === "/default") {
-            db.exec("BEGIN IMMEDIATE");
-            try {
+            await db.transaction(async () => {
+                if (db.dialect === "postgres") {
+                    await db.prepare("SELECT id FROM customers WHERE id = ? FOR UPDATE").get(customer.id);
+                }
                 await db.prepare(
                     "UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?"
                 ).run(customer.id);
@@ -427,11 +428,7 @@ async function route(req, res) {
                     SET is_default = 1, updated_at = CURRENT_TIMESTAMP
                     WHERE id = ? AND customer_id = ?
                 `).run(addressId, customer.id);
-                db.exec("COMMIT");
-            } catch (error) {
-                db.exec("ROLLBACK");
-                throw error;
-            }
+            });
 
             return json(res, 200, { success: true });
         }
@@ -457,8 +454,10 @@ async function route(req, res) {
         }
 
         const makeDefault = body.is_default === true;
-        db.exec("BEGIN IMMEDIATE");
-        try {
+        await db.transaction(async () => {
+            if (db.dialect === "postgres") {
+                await db.prepare("SELECT id FROM customers WHERE id = ? FOR UPDATE").get(customer.id);
+            }
             if (makeDefault) {
                 await db.prepare(
                     "UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?"
@@ -476,12 +475,7 @@ async function route(req, res) {
                 address.pincode, address.line1, address.city,
                 makeDefault ? 1 : 0, addressId, customer.id
             );
-
-            db.exec("COMMIT");
-        } catch (error) {
-            db.exec("ROLLBACK");
-            throw error;
-        }
+        });
 
         const updated = await db.prepare(`
             SELECT id, label, recipient_name, phone, pincode, line1, city,
@@ -508,8 +502,10 @@ async function route(req, res) {
             return json(res, 404, { error: "Saved address not found." });
         }
 
-        db.exec("BEGIN IMMEDIATE");
-        try {
+        await db.transaction(async () => {
+            if (db.dialect === "postgres") {
+                await db.prepare("SELECT id FROM customers WHERE id = ? FOR UPDATE").get(customer.id);
+            }
             await db.prepare(
                 "DELETE FROM customer_addresses WHERE id = ? AND customer_id = ?"
             ).run(addressId, customer.id);
@@ -528,12 +524,7 @@ async function route(req, res) {
                     `).run(next.id, customer.id);
                 }
             }
-
-            db.exec("COMMIT");
-        } catch (error) {
-            db.exec("ROLLBACK");
-            throw error;
-        }
+        });
 
         return json(res, 200, { success: true });
     }
