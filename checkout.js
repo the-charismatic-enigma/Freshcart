@@ -167,7 +167,7 @@ function preparePaymentDemo() {
     const confirmationText = confirmation.querySelector("p");
     if (confirmationText) {
         confirmationText.textContent =
-            "Your order has been saved in the FreshCart demo database.";
+            "Your demo order has been saved in the FreshCart demo database.";
     }
 }
 
@@ -233,7 +233,7 @@ async function placeOrder(event) {
     };
 
     setButtonState(true, "Placing demo order...");
-    showMessage("Sending your order securely to the local demo server...", false);
+    showMessage("Sending your order securely to the demo server...", false);
 
     try {
         const response = await fetch(API_BASE + "/api/orders", {
@@ -252,7 +252,8 @@ async function placeOrder(event) {
 
         if (!response.ok || !data.success || !data.order) {
             if (response.status === 401) {
-                sessionStorage.removeItem("freshcartAuthToken");
+                // The token is read from localStorage, so clear that same store.
+                localStorage.removeItem("freshcartAuthToken");
                 showMessage(
                     "Your sign-in session has expired. Return to FreshCart and sign in again. Your cart is still saved."
                 );
@@ -282,7 +283,7 @@ async function placeOrder(event) {
         }
 
         totalLine.textContent =
-            "Server-confirmed order total: " + formatPrice(data.order.total);
+            "Server-confirmed demo order total: " + formatPrice(data.order.total);
 
         checkoutForm.classList.add("hidden");
         document.querySelector(".page-heading").classList.add("hidden");
