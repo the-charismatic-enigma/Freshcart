@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="premium-visual-v2.css">
   <link rel="stylesheet" href="premium-catalogue-cards-v1.css">
   <link rel="stylesheet" href="professional-navigation-v1.css">
+  <link rel="stylesheet" href="customer-orders-v8.css">
 </head>
 
 <body>
@@ -205,51 +206,55 @@
         </section>
 
     
-        <!-- FRESHCART CUSTOMER ORDERS V7 -->
-        <section id="fc-customer-orders-v7" class="section">
+        <!-- FRESHCART CUSTOMER MY ORDERS — integrated storefront view -->
+        <section id="fc-customer-orders-v8" class="section fc-customer-orders-v8" aria-labelledby="fc-orders-title">
             <div class="fc-orders-heading">
                 <div>
-                    <span class="fc-orders-eyebrow">YOUR FRESHCART ACCOUNT</span>
-                    <h2>My <span>Orders</span></h2>
+                    <span class="eyebrow">YOUR FRESHCART ACCOUNT</span>
+                    <h2 id="fc-orders-title">My <span>Orders</span></h2>
                     <p>Every order, every update, all in one place.</p>
                 </div>
-                <button type="button" id="fc-orders-back" class="fc-orders-back">
-                    &#8592; Back to Shop
-                </button>
+                <button type="button" id="fc-orders-back" class="fc-orders-back">← Back to Shop</button>
             </div>
-
-            <div class="fc-orders-summary">
-                <div class="fc-orders-stat">
-                    <span>Total orders</span>
-                    <strong id="fc-orders-total">&#8212;</strong>
+            <aside class="fc-orders-demo-note" role="note">
+                <strong>Demo tracking</strong>
+                <span>Order history and statuses are sample data for this demonstration. There is no live driver location, real dispatch, payment processing, or delivery service.</span>
+            </aside>
+            <div class="fc-orders-summary" aria-label="Order summary">
+                <article class="fc-orders-stat"><span>Total orders</span><strong id="fc-orders-total">—</strong><small>Shopping history</small></article>
+                <article class="fc-orders-stat"><span>In progress</span><strong id="fc-orders-active">—</strong><small>Current demo stages</small></article>
+                <article class="fc-orders-stat"><span>Delivered</span><strong id="fc-orders-delivered">—</strong><small>Completed demo orders</small></article>
+            </div>
+            <div class="fc-orders-history">
+                <div class="fc-orders-toolbar">
+                    <div><h3>Order history</h3><p>Search, filter, and open an order to view its details.</p></div>
+                    <div class="fc-orders-toolbar-actions"><small id="fc-orders-updated">Not yet updated</small><button type="button" id="fc-orders-refresh">↻ Refresh</button></div>
                 </div>
-                <div class="fc-orders-stat">
-                    <span>In progress</span>
-                    <strong id="fc-orders-active">&#8212;</strong>
+                <div class="fc-orders-tools">
+                    <label class="fc-orders-search"><span aria-hidden="true">⌕</span><input id="fc-orders-search" type="search" placeholder="Search order number or product…" autocomplete="off"></label>
+                    <div class="fc-orders-filters" role="group" aria-label="Filter orders">
+                        <button class="selected" type="button" data-filter="all" aria-pressed="true">All</button>
+                        <button type="button" data-filter="active" aria-pressed="false">In progress</button>
+                        <button type="button" data-filter="delivered" aria-pressed="false">Delivered</button>
+                        <button type="button" data-filter="cancelled" aria-pressed="false">Cancelled</button>
+                    </div>
                 </div>
-                <div class="fc-orders-stat">
-                    <span>Delivered</span>
-                    <strong id="fc-orders-delivered">&#8212;</strong>
+                <div id="fc-orders-message" class="fc-orders-message" role="status" aria-live="polite">Loading your orders…</div>
+                <div id="fc-orders-list" class="fc-orders-list"></div>
+                <div id="fc-orders-empty" class="fc-orders-empty" hidden>
+                    <div aria-hidden="true">✳</div><h3 id="fc-orders-empty-title">Your next favourite thing is waiting.</h3>
+                    <p id="fc-orders-empty-text">When you place a demo order, it will appear here.</p>
+                    <button type="button" id="fc-orders-empty-shop" class="primary-button">Explore FreshCart →</button>
                 </div>
             </div>
-
-            <div class="fc-orders-toolbar">
-                <div>
-                    <h3>Your order history</h3>
-                    <p>Track the latest status of your purchases.</p>
-                </div>
-                <button type="button" id="fc-orders-refresh">
-                    &#8635; Refresh
-                </button>
-            </div>
-
-            <div id="fc-orders-message" class="fc-orders-message">
-                Loading your orders...
-            </div>
-
-            <div id="fc-orders-list" class="fc-orders-list"></div>
+            <dialog id="fc-orders-details" class="fc-orders-dialog" aria-labelledby="fc-orders-detail-title">
+                <div class="fc-orders-dialog-head"><div><span class="eyebrow">ORDER DETAILS &amp; DEMO TRACKING</span><h2 id="fc-orders-detail-title">Order</h2></div><button id="fc-orders-close" type="button" aria-label="Close order details">×</button></div>
+                <div id="fc-orders-detail-content"></div>
+                <div class="fc-orders-dialog-actions"><button id="fc-orders-print" class="fc-orders-outline" type="button">Print details</button><button id="fc-orders-done" class="primary-button" type="button">Done</button></div>
+            </dialog>
+            <div id="fc-orders-toast" class="fc-orders-toast" role="status" aria-live="polite"></div>
         </section>
-        <!-- END FRESHCART CUSTOMER ORDERS V7 -->
+        <!-- END FRESHCART CUSTOMER MY ORDERS -->
 
 </main>
 
@@ -295,6 +300,7 @@
 <script src="professional-navigation-v1.js"></script>
 
 <script src="customer-account-v8.js"></script>
+<script src="customer-orders-v8.js"></script>
   <script src="freshcart-v9.js" defer></script>
   <script src="freshcart-v9-part3.js" defer></script>
   <script src="orbit-v10.js" defer></script>

@@ -67,6 +67,8 @@ test("FreshCart API and catalogue integration", async t => {
         "orders.html",
         "orders.css",
         "orders.js",
+        "customer-orders-v8.css",
+        "customer-orders-v8.js",
         "order-confirmation.html",
         "order-confirmation.css",
         "order-confirmation.js"
@@ -141,19 +143,29 @@ test("FreshCart API and catalogue integration", async t => {
             }
         });
 
-        await t.test("customer order-history page and tracking assets are served", async () => {
-            const page = await fetch(baseUrl + "/orders.html");
+        await t.test("My Orders is integrated into the FreshCart customer storefront", async () => {
+            const page = await fetch(baseUrl + "/");
             assert.equal(page.status, 200);
             const html = await page.text();
-            assert.match(html, /ORDER HISTORY/);
+            assert.match(html, /fc-customer-orders-v8/);
+            assert.ok(html.toLowerCase().includes("order history"));
             assert.match(html, /Demo tracking/);
-            assert.match(html, /orders\.css/);
-            assert.match(html, /orders\.js/);
-
-            for (const asset of ["/orders.css", "/orders.js"]) {
+            assert.ok(html.includes("customer-orders-v8.css"));
+            assert.ok(html.includes("customer-orders-v8.js"));
+            const ordersScript = fs.readFileSync(path.join(isolatedRoot, "customer-orders-v8.js"), "utf8");
+            assert.ok(ordersScript.includes("fc-orders-nav-link"));
+            for (const asset of ["/customer-orders-v8.css", "/customer-orders-v8.js"]) {
                 const response = await fetch(baseUrl + asset);
                 assert.equal(response.status, 200);
             }
+        });
+
+        await t.test("legacy My Orders URL forwards customers to the integrated storefront", async () => {
+            const page = await fetch(baseUrl + "/orders.html");
+            assert.equal(page.status, 200);
+            const html = await page.text();
+            assert.ok(html.includes("url=/" + String.fromCharCode(35) + "my-orders"));
+            assert.ok(html.includes("window.location.replace(" + String.fromCharCode(39) + "/" + String.fromCharCode(35) + "my-orders" + String.fromCharCode(39) + ")"));
         });
 
         await t.test("standalone order-confirmation page and assets are served", async () => {
