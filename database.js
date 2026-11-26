@@ -197,8 +197,9 @@ if (process.env.DATABASE_URL) {
         },
         close() {
             return sqlite.close();
-        }
+        },
+        dialect: "sqlite"
     };
     
-    module.exports = { db: asyncDb, DB_PATH, dialect: "sqlite" };
+    module.exports = { db: asyncDb, DB_PATH, dialect: "sqlite", ready: Promise.resolve() };
 }
