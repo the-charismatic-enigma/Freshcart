@@ -6,6 +6,7 @@ on:
       - product-catalogue-v1
       - main
       - fix/ci-cache-config
+      - feature/supabase-postgres-integration-v1
   pull_request:
     branches:
       - main
@@ -25,6 +26,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+
+      - name: Refresh lockfile for declared runtime dependencies
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Install locked dependencies
+        run: npm ci
 
       - name: Run automated tests
         run: npm test

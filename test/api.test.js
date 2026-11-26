@@ -296,6 +296,38 @@ test("FreshCart API and catalogue integration", async t => {
             assert.equal(history.body.orders[0].total, product.price * quantity);
         });
 
+        await t.test("concurrent checkouts cannot oversell the same stock", async () => {
+            const headers = { Authorization: "Bearer " + token };
+            const before = await api(baseUrl, "/api/products");
+            const product = before.body.products.find(item => item.id === 1);
+            assert.ok(product.stock >= 70);
+
+            const makeOrder = () => api(baseUrl, "/api/orders", {
+                method: "POST",
+                headers,
+                body: JSON.stringify({
+                    items: [{ id: product.id, quantity: 70 }],
+                    deliveryAddress: {
+                        name: "FreshCart CI",
+                        phone: "9876543210",
+                        pincode: "680001",
+                        line1: "123 Test Street",
+                        city: "Thrissur"
+                    }
+                })
+            });
+
+            const results = await Promise.all([makeOrder(), makeOrder()]);
+            assert.deepEqual(
+                results.map(result => result.response.status).sort(),
+                [201, 400]
+            );
+
+            const after = await api(baseUrl, "/api/products");
+            const updated = after.body.products.find(item => item.id === product.id);
+            assert.equal(updated.stock, product.stock - 70);
+        });
+
         await t.test("insufficient stock rejects an order without partial writes", async () => {
             const headers = { Authorization: "Bearer " + token };
             const beforeProducts = await api(baseUrl, "/api/products");

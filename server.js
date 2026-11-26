@@ -3,11 +3,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { promisify } = require("node:util");
-const { db } = require("./database");
+const { db, ready } = require("./database");
 
 const scrypt = promisify(crypto.scrypt);
 const ROOT = __dirname;
 const DATA_DIR = process.env.FRESHCART_DATA_DIR || path.join(ROOT, "data");
+fs.mkdirSync(DATA_DIR, { recursive: true });
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
 
@@ -125,16 +126,16 @@ function verifyToken(token) {
     }
 }
 
-function getCustomer(req) {
+async function getCustomer(req) {
     const header = req.headers.authorization || "";
     if (!header.startsWith("Bearer ")) return null;
 
     const payload = verifyToken(header.slice(7));
     if (!payload || payload.role !== "customer") return null;
 
-    return db.prepare(
+    return (await db.prepare(
         "SELECT id,name,email FROM customers WHERE id = ?"
-    ).get(payload.sub) || null;
+    ).get(payload.sub)) || null;
 }
 
 function requireAdmin(req) {
@@ -190,7 +191,7 @@ async function route(req, res) {
     }
 
     if (pathname === "/api/products" && method === "GET") {
-        const products = db.prepare(
+        const products = await db.prepare(
             "SELECT * FROM products WHERE is_active = 1 ORDER BY id"
         ).all();
 
@@ -224,7 +225,7 @@ async function route(req, res) {
         const hash = (await scrypt(password, salt, 64)).toString("hex");
 
         try {
-            const result = db.prepare(`
+            const result = await db.prepare(`
                 INSERT INTO customers (name,email,password_hash,password_salt)
                 VALUES (?,?,?,?)
             `).run(name, email, hash, salt);
@@ -241,7 +242,7 @@ async function route(req, res) {
                 token: createCustomerToken(customer)
             });
         } catch (error) {
-            if (String(error.message).includes("UNIQUE")) {
+            if (error.code === "23505" || String(error.message).toUpperCase().includes("UNIQUE")) {
                 return json(res, 409, { error: "Email already registered." });
             }
             throw error;
@@ -253,7 +254,7 @@ async function route(req, res) {
         const email = String(body.email || "").trim().toLowerCase();
         const password = String(body.password || "");
 
-        const customer = db.prepare(
+        const customer = await db.prepare(
             "SELECT * FROM customers WHERE email = ?"
         ).get(email);
 
@@ -283,7 +284,7 @@ async function route(req, res) {
     }
 
     if (pathname === "/api/auth/me" && method === "GET") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
 
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
@@ -294,7 +295,7 @@ async function route(req, res) {
 
     // FRESHCART V8: authenticated customer profile and address book
     if (pathname === "/api/customer/profile" && method === "PATCH") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
         }
@@ -306,8 +307,8 @@ async function route(req, res) {
             return json(res, 400, { error: "Name must be between 2 and 80 characters." });
         }
 
-        db.prepare("UPDATE customers SET name = ? WHERE id = ?").run(name, customer.id);
-        const updated = db.prepare(
+        await db.prepare("UPDATE customers SET name = ? WHERE id = ?").run(name, customer.id);
+        const updated = await db.prepare(
             "SELECT id, name, email FROM customers WHERE id = ?"
         ).get(customer.id);
 
@@ -315,12 +316,12 @@ async function route(req, res) {
     }
 
     if (pathname === "/api/customer/addresses" && method === "GET") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
         }
 
-        const addresses = db.prepare(`
+        const addresses = await db.prepare(`
             SELECT id, label, recipient_name, phone, pincode, line1, city,
                    is_default, created_at, updated_at
             FROM customer_addresses
@@ -332,7 +333,7 @@ async function route(req, res) {
     }
 
     if (pathname === "/api/customer/addresses" && method === "POST") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
         }
@@ -359,20 +360,23 @@ async function route(req, res) {
             });
         }
 
-        const count = db.prepare(
+        const count = Number((await db.prepare(
             "SELECT COUNT(*) AS count FROM customer_addresses WHERE customer_id = ?"
-        ).get(customer.id).count;
+        ).get(customer.id)).count);
         const makeDefault = body.is_default === true || count === 0;
 
-        db.exec("BEGIN IMMEDIATE");
-        try {
+        const saved = await db.transaction(async () => {
+            if (db.dialect === "postgres") {
+                await db.prepare("SELECT id FROM customers WHERE id = ? FOR UPDATE").get(customer.id);
+            }
+
             if (makeDefault) {
-                db.prepare(
+                await db.prepare(
                     "UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?"
                 ).run(customer.id);
             }
 
-            const result = db.prepare(`
+            const result = await db.prepare(`
                 INSERT INTO customer_addresses
                 (customer_id, label, recipient_name, phone, pincode, line1, city, is_default)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -382,18 +386,14 @@ async function route(req, res) {
                 address.city, makeDefault ? 1 : 0
             );
 
-            const saved = db.prepare(`
+            return db.prepare(`
                 SELECT id, label, recipient_name, phone, pincode, line1, city,
                        is_default, created_at, updated_at
                 FROM customer_addresses WHERE id = ? AND customer_id = ?
             `).get(Number(result.lastInsertRowid), customer.id);
+        });
 
-            db.exec("COMMIT");
-            return json(res, 201, { success: true, address: saved });
-        } catch (error) {
-            db.exec("ROLLBACK");
-            throw error;
-        }
+        return json(res, 201, { success: true, address: saved });
     }
 
     const customerAddressMatch = pathname.match(
@@ -401,13 +401,13 @@ async function route(req, res) {
     );
 
     if (customerAddressMatch && method === "PATCH") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
         }
 
         const addressId = Number(customerAddressMatch[1]);
-        const existing = db.prepare(`
+        const existing = await db.prepare(`
             SELECT id, label, recipient_name, phone, pincode, line1, city, is_default
             FROM customer_addresses WHERE id = ? AND customer_id = ?
         `).get(addressId, customer.id);
@@ -417,21 +417,19 @@ async function route(req, res) {
         }
 
         if (customerAddressMatch[2] === "/default") {
-            db.exec("BEGIN IMMEDIATE");
-            try {
-                db.prepare(
+            await db.transaction(async () => {
+                if (db.dialect === "postgres") {
+                    await db.prepare("SELECT id FROM customers WHERE id = ? FOR UPDATE").get(customer.id);
+                }
+                await db.prepare(
                     "UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?"
                 ).run(customer.id);
-                db.prepare(`
+                await db.prepare(`
                     UPDATE customer_addresses
                     SET is_default = 1, updated_at = CURRENT_TIMESTAMP
                     WHERE id = ? AND customer_id = ?
                 `).run(addressId, customer.id);
-                db.exec("COMMIT");
-            } catch (error) {
-                db.exec("ROLLBACK");
-                throw error;
-            }
+            });
 
             return json(res, 200, { success: true });
         }
@@ -457,15 +455,17 @@ async function route(req, res) {
         }
 
         const makeDefault = body.is_default === true;
-        db.exec("BEGIN IMMEDIATE");
-        try {
+        await db.transaction(async () => {
+            if (db.dialect === "postgres") {
+                await db.prepare("SELECT id FROM customers WHERE id = ? FOR UPDATE").get(customer.id);
+            }
             if (makeDefault) {
-                db.prepare(
+                await db.prepare(
                     "UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?"
                 ).run(customer.id);
             }
 
-            db.prepare(`
+            await db.prepare(`
                 UPDATE customer_addresses
                 SET label = ?, recipient_name = ?, phone = ?, pincode = ?,
                     line1 = ?, city = ?, is_default = CASE WHEN ? = 1 THEN 1 ELSE is_default END,
@@ -476,14 +476,9 @@ async function route(req, res) {
                 address.pincode, address.line1, address.city,
                 makeDefault ? 1 : 0, addressId, customer.id
             );
+        });
 
-            db.exec("COMMIT");
-        } catch (error) {
-            db.exec("ROLLBACK");
-            throw error;
-        }
-
-        const updated = db.prepare(`
+        const updated = await db.prepare(`
             SELECT id, label, recipient_name, phone, pincode, line1, city,
                    is_default, created_at, updated_at
             FROM customer_addresses WHERE id = ? AND customer_id = ?
@@ -493,13 +488,13 @@ async function route(req, res) {
     }
 
     if (customerAddressMatch && method === "DELETE") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
         if (!customer) {
             return json(res, 401, { error: "Authentication required." });
         }
 
         const addressId = Number(customerAddressMatch[1]);
-        const existing = db.prepare(`
+        const existing = await db.prepare(`
             SELECT id, is_default FROM customer_addresses
             WHERE id = ? AND customer_id = ?
         `).get(addressId, customer.id);
@@ -508,37 +503,34 @@ async function route(req, res) {
             return json(res, 404, { error: "Saved address not found." });
         }
 
-        db.exec("BEGIN IMMEDIATE");
-        try {
-            db.prepare(
+        await db.transaction(async () => {
+            if (db.dialect === "postgres") {
+                await db.prepare("SELECT id FROM customers WHERE id = ? FOR UPDATE").get(customer.id);
+            }
+            await db.prepare(
                 "DELETE FROM customer_addresses WHERE id = ? AND customer_id = ?"
             ).run(addressId, customer.id);
 
             if (existing.is_default) {
-                const next = db.prepare(`
+                const next = await db.prepare(`
                     SELECT id FROM customer_addresses
                     WHERE customer_id = ? ORDER BY id DESC LIMIT 1
                 `).get(customer.id);
 
                 if (next) {
-                    db.prepare(`
+                    await db.prepare(`
                         UPDATE customer_addresses
                         SET is_default = 1, updated_at = CURRENT_TIMESTAMP
                         WHERE id = ? AND customer_id = ?
                     `).run(next.id, customer.id);
                 }
             }
-
-            db.exec("COMMIT");
-        } catch (error) {
-            db.exec("ROLLBACK");
-            throw error;
-        }
+        });
 
         return json(res, 200, { success: true });
     }
     if (pathname === "/api/orders" && method === "POST") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
 
         if (!customer) {
             return json(res, 401, { error: "Please log in first." });
@@ -568,113 +560,116 @@ async function route(req, res) {
             "FC-" + Date.now() + "-" +
             crypto.randomBytes(3).toString("hex").toUpperCase();
 
-        let total = 0;
-
-        db.exec("BEGIN IMMEDIATE");
-
         try {
-            const orderProducts = [];
+            const order = await db.transaction(async () => {
+                const orderProducts = [];
+                let total = 0;
 
-            for (const item of items) {
-                const id = Number(item.id);
-                const quantity = Number(item.quantity);
+                for (const item of items) {
+                    const id = Number(item.id);
+                    const quantity = Number(item.quantity);
 
-                if (!Number.isSafeInteger(id) ||
-                    !Number.isSafeInteger(quantity) ||
-                    quantity < 1 || quantity > 100) {
-                    throw new Error("Invalid product or quantity.");
+                    if (!Number.isSafeInteger(id) ||
+                        !Number.isSafeInteger(quantity) ||
+                        quantity < 1 || quantity > 100) {
+                        throw new Error("Invalid product or quantity.");
+                    }
+
+                    const productQuery = db.prepare(
+                        "SELECT * FROM products WHERE id = ? AND is_active = 1" +
+                        (db.dialect === "postgres" ? " FOR UPDATE" : "")
+                    );
+                    const product = await productQuery.get(id);
+
+                    if (!product) throw new Error("Product unavailable.");
+
+                    if (product.stock < quantity) {
+                        throw new Error(`${product.name} has insufficient stock.`);
+                    }
+
+                    total += product.price * quantity;
+                    orderProducts.push({ product, quantity });
                 }
 
-                const product = db.prepare(
-                    "SELECT * FROM products WHERE id = ? AND is_active = 1"
-                ).get(id);
-
-                if (!product) throw new Error("Product unavailable.");
-
-                if (product.stock < quantity) {
-                    throw new Error(`${product.name} has insufficient stock.`);
-                }
-
-                total += product.price * quantity;
-                orderProducts.push({ product, quantity });
-            }
-
-            const orderResult = db.prepare(`
-                INSERT INTO orders
-                (order_number,customer_id,total,delivery_address,status)
-                VALUES (?,?,?,?,?)
-            `).run(
-                orderNumber,
-                customer.id,
-                total,
-                JSON.stringify(address),
-                "placed"
-            );
-
-            const orderId = Number(orderResult.lastInsertRowid);
-
-            const insertItem = db.prepare(`
-                INSERT INTO order_items
-                (order_id,product_id,product_name,unit_price,quantity)
-                VALUES (?,?,?,?,?)
-            `);
-
-            const reduceStock = db.prepare(
-                "UPDATE products SET stock = stock - ? WHERE id = ?"
-            );
-
-            for (const item of orderProducts) {
-                insertItem.run(
-                    orderId,
-                    item.product.id,
-                    item.product.name,
-                    item.product.price,
-                    item.quantity
+                const orderResult = await db.prepare(`
+                    INSERT INTO orders
+                    (order_number,customer_id,total,delivery_address,status)
+                    VALUES (?,?,?,?,?)
+                `).run(
+                    orderNumber,
+                    customer.id,
+                    total,
+                    JSON.stringify(address),
+                    "placed"
                 );
 
-                reduceStock.run(item.quantity, item.product.id);
-            }
+                const orderId = Number(orderResult.lastInsertRowid);
+                const insertItem = db.prepare(`
+                    INSERT INTO order_items
+                    (order_id,product_id,product_name,unit_price,quantity)
+                    VALUES (?,?,?,?,?)
+                `);
+                const reduceStock = db.prepare(
+                    "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?"
+                );
 
-            db.exec("COMMIT");
+                for (const item of orderProducts) {
+                    await insertItem.run(
+                        orderId,
+                        item.product.id,
+                        item.product.name,
+                        item.product.price,
+                        item.quantity
+                    );
+
+                    const stockUpdate = await reduceStock.run(
+                        item.quantity, item.product.id, item.quantity
+                    );
+                    if (stockUpdate.changes !== 1) {
+                        throw new Error(`${item.product.name} has insufficient stock.`);
+                    }
+                }
+
+                return { id: orderId, total };
+            });
 
             return json(res, 201, {
                 success: true,
                 order: {
-                    id: orderId,
+                    id: order.id,
                     orderNumber,
-                    total,
+                    total: order.total,
                     status: "placed"
                 },
                 message: "Demo order created successfully."
             });
         } catch (error) {
-            db.exec("ROLLBACK");
             return json(res, 400, { error: error.message });
         }
     }
 
     if (pathname === "/api/orders" && method === "GET") {
-        const customer = getCustomer(req);
+        const customer = await getCustomer(req);
 
         if (!customer) {
             return json(res, 401, { error: "Please log in first." });
         }
 
-        const orders = db.prepare(`
+        const orders = await db.prepare(`
             SELECT id, order_number, total, status, delivery_address, created_at
             FROM orders
             WHERE customer_id = ?
             ORDER BY id DESC
         `).all(customer.id);
 
-        const getItems = db.prepare(`
+        const getItems = await db.prepare(`
             SELECT product_id, product_name, unit_price, quantity
             FROM order_items
             WHERE order_id = ?
             ORDER BY id ASC
         `);
 
-        const detailedOrders = orders.map(order => {
+        const detailedOrders = await Promise.all(orders.map(async order => {
             let deliveryAddress = order.delivery_address;
 
             if (typeof deliveryAddress === "string") {
@@ -688,9 +683,9 @@ async function route(req, res) {
             return {
                 ...order,
                 delivery_address: deliveryAddress,
-                items: getItems.all(order.id)
+                items: await getItems.all(order.id)
             };
-        });
+        }));
 
         return json(res, 200, {
             success: true,
@@ -704,7 +699,7 @@ async function route(req, res) {
         }
 
         if (pathname === "/api/admin/products" && method === "GET") {
-            const products = db.prepare(
+            const products = await db.prepare(
                 "SELECT * FROM products ORDER BY id"
             ).all();
 
@@ -730,7 +725,7 @@ async function route(req, res) {
                 return json(res, 400, { error: "Invalid product details." });
             }
 
-            const result = db.prepare(`
+            const result = await db.prepare(`
                 INSERT INTO products
                 (name,category,price,unit,image,description,stock,tag)
                 VALUES (?,?,?,?,?,?,?,?)
@@ -752,7 +747,7 @@ async function route(req, res) {
         if (productMatch && method === "PATCH") {
             const id = Number(productMatch[1]);
             const body = await readBody(req);
-            const current = db.prepare(
+            const current = await db.prepare(
                 "SELECT * FROM products WHERE id = ?"
             ).get(id);
 
@@ -766,7 +761,7 @@ async function route(req, res) {
                 return json(res, 400, { error: "Invalid price or stock." });
             }
 
-            db.prepare(`
+            await db.prepare(`
                 UPDATE products
                 SET price=?,stock=?,is_active=?,description=?
                 WHERE id=?
@@ -782,7 +777,7 @@ async function route(req, res) {
         }
 
         if (pathname === "/api/admin/orders" && method === "GET") {
-            const rows = db.prepare(`
+            const rows = await db.prepare(`
                 SELECT o.id,o.order_number,o.total,o.status,o.created_at,
                        o.delivery_address,
                        c.name AS customer_name,c.email AS customer_email
@@ -791,17 +786,19 @@ async function route(req, res) {
                 ORDER BY o.id DESC
             `).all();
 
-            const itemQuery = db.prepare(`
+            const itemQuery = await db.prepare(`
                 SELECT product_id,product_name,unit_price,quantity
                 FROM order_items
                 WHERE order_id = ?
             `);
 
-            const orders = rows.map(order => {
+            const orders = await Promise.all(rows.map(async order => {
                 let deliveryAddress = {};
 
                 try {
-                    deliveryAddress = JSON.parse(order.delivery_address || "{}");
+                    deliveryAddress = typeof order.delivery_address === "string"
+                        ? JSON.parse(order.delivery_address || "{}")
+                        : (order.delivery_address || {});
                 } catch {
                     deliveryAddress = {};
                 }
@@ -809,9 +806,9 @@ async function route(req, res) {
                 return {
                     ...order,
                     delivery_address: deliveryAddress,
-                    items: itemQuery.all(order.id)
+                    items: await itemQuery.all(order.id)
                 };
-            });
+            }));
 
             return json(res, 200, { success: true, orders });
         }
@@ -827,7 +824,7 @@ async function route(req, res) {
                 return json(res, 400, { error: "Invalid order status." });
             }
 
-            const result = db.prepare(
+            const result = await db.prepare(
                 "UPDATE orders SET status=? WHERE id=?"
             ).run(status, Number(statusMatch[1]));
 
@@ -916,25 +913,29 @@ const server = http.createServer((req, res) => {
     });
 });
 
-server.listen(PORT, HOST, () => {
+ready.then(() => {
+    server.listen(PORT, HOST, () => {
     console.log("");
     console.log("====================================");
     console.log(" FRESHCART V4 API SERVER");
     console.log("====================================");
     console.log(`Local URL: http://${HOST}:${PORT}`);
     console.log(`API health: http://${HOST}:${PORT}/api/health`);
-    console.log("Database: data/freshcart.sqlite");
+    console.log("Database: " + (db.dialect === "postgres" ? "Supabase PostgreSQL" : "local SQLite"));
     console.log("Admin key: data/admin-key.txt");
     console.log("Token secret: stored locally");
     console.log("");
     console.log("Development server is ready.");
+    });
+}).catch(error => {
+    console.error("FreshCart database startup failed:", error.message);
+    process.exitCode = 1;
 });
 
 function shutdown() {
     console.log("\nShutting down FreshCart...");
     server.close(() => {
-        db.close();
-        process.exit(0);
+        Promise.resolve(db.close()).finally(() => process.exit(0));
     });
 }
 
