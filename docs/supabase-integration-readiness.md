@@ -1,35 +1,37 @@
 # Supabase PostgreSQL integration readiness
 
-Status: preparation only. The production server still uses local SQLite. Do not merge or deploy this branch as a persistence fix.
+Status: asynchronous PostgreSQL runtime implemented in the integration branch; awaiting live Render connectivity verification before merge/deployment.
 
-## Confirmed repository architecture
+## Implemented
 
-- `server.js` imports a synchronous `DatabaseSync` instance from `database.js`.
-- The API makes synchronous `.get()`, `.all()`, and `.run()` calls at 58 database-related call sites, including customer authentication, profile/address operations, checkout, stock changes, order history, and admin endpoints.
-- Address changes and order placement use explicit `BEGIN IMMEDIATE` / `COMMIT` / `ROLLBACK` blocks. These must become real PostgreSQL transactions on one checked-out connection; issuing transaction statements through a pool's generic query method is not safe.
-- `package.json` currently has no PostgreSQL client dependency, and `package-lock.json` contains no dependencies. CI currently runs `npm test` without `npm ci`.
+- `postgres-database.js` provides an asynchronous PostgreSQL adapter with positional parameter conversion, normalized `get/all/run` results, identity retrieval through `RETURNING id`, SQLite-style `INSERT OR IGNORE` translation, and transaction-scoped client handling through `AsyncLocalStorage`.
+- `database.js` keeps the existing local SQLite implementation when `DATABASE_URL` is absent. Its async wrapper serializes database access and transactions so request concurrency cannot interleave statements inside a SQLite transaction.
+- `postgres-runtime.js` uses the trusted server-side `pg` client, connects to the private `app` schema, verifies the configured search path, seeds the 51-product catalogue idempotently, preserves operational product fields after the one-time catalogue presentation migration, and advances the product identity sequence.
+- The HTTP server waits for database initialization before accepting requests and closes the database pool during shutdown.
+- Customer authentication, profile, address-book, checkout, order-history, and admin query paths now await database operations.
+- Address mutations use managed transactions. PostgreSQL address changes lock the owning customer row to serialize default-address changes.
+- Checkout locks PostgreSQL product rows, performs guarded stock decrements, and rolls back the order and line items if stock is no longer available.
+- Order history normalizes SQLite JSON text and PostgreSQL JSONB objects to the same API shape.
+- Duplicate customer emails map PostgreSQL unique-violation errors to HTTP 409.
+- CI refreshes the lockfile for the declared PostgreSQL runtime dependency before running `npm ci`.
 
-## Confirmed Supabase schema contract
+## Verification completed
 
-- Application tables are in the private `app` schema, not `public`.
-- The server connection must set `search_path` to `app` (or qualify every table with `app.`).
-- `app.orders.delivery_address` is `jsonb`, whereas SQLite currently stores serialized JSON text. Reads must normalize both representations to the same API response shape.
-- PostgreSQL identity columns return generated IDs through `INSERT ... RETURNING id`; SQLite's `lastInsertRowid` is not available.
-- PostgreSQL reports affected-row counts differently from SQLite's `changes` result, so the adapter must normalize this contract.
-- The schema enables RLS and intentionally grants no table access to `anon` or `authenticated`. The server must connect with its trusted database role and must never expose database credentials to browser code.
+- GitHub Actions on the integration branch: 34 tests passed, 0 failed.
+- Tests include the existing isolated SQLite API regression suite, customer authentication, addresses, checkout atomicity, concurrent checkout stock protection, schema-contract assertions, and fake-pool PostgreSQL adapter tests for parameter binding, inserts, transactions, rollback, and release.
+- Supabase project `FreshCart` is `ACTIVE_HEALTHY`; the six expected tables exist in private schema `app`, all have RLS enabled, and all currently contain zero rows.
+- The app uses the shared pooler Session mode connection URI already saved in Render. Supabase recommends session mode for persistent IPv4-only backends; the pool is capped at five client connections and SSL is required with certificate validation.
 
-## Required implementation sequence
+## Still required before merge/deploy
 
-1. Introduce a PostgreSQL adapter with parameter binding, normalized `get/all/run` results, explicit transaction-scoped connection handling, and clean shutdown. Keep SQLite as the default local-development backend until migration is verified.
-2. Refactor every API database call to await the adapter, including the customer-token lookup. Do not mix synchronous SQLite assumptions with asynchronous PostgreSQL calls.
-3. Add PostgreSQL schema compatibility checks and a safe, repeatable catalogue seed that preserves operational product fields. Do not migrate the user's local SQLite data automatically.
-4. Add isolated integration tests for registration/login, address transactions, checkout/stock atomicity, order history JSON, and admin updates against a disposable PostgreSQL database.
-5. Update CI to install locked dependencies and run both SQLite regression tests and PostgreSQL adapter tests.
-6. Verify Render's `DATABASE_URL` is present without printing it, deploy only after the branch passes all tests, and verify health plus read/write round trips before calling persistence complete.
+1. Verify the Render service can connect with the saved `DATABASE_URL`, initializes the catalogue, and passes health, customer registration/login, order creation, stock, and admin read/write smoke checks.
+2. Confirm Render has stable `FRESHCART_TOKEN_SECRET` and `FRESHCART_ADMIN_KEY` environment values. The current fallback creates local files, which are not guaranteed to survive a free-service restart.
+3. Decide whether any owner-controlled customer/order data from an existing database needs a separately reviewed migration. No local SQLite data is automatically uploaded.
+4. Commit a generated dependency lockfile containing `pg`; the current CI step generates the matching lockfile during the run because the repository's checked-in lockfile predates this dependency.
 
-## Safety boundaries
+## Data and safety boundaries
 
-- The live Render service and local SQLite database must remain untouched during implementation and testing.
-- Never log or return `DATABASE_URL`, passwords, or other credentials.
-- Do not merge PR #8 or deploy until the async refactor, tests, and a rollback plan are complete.
-- The existing Supabase tables are empty; no customer, order, or catalogue data has been migrated.
+- PostgreSQL startup seeds only the 51-product catalogue. Customer, address, order, and order-item tables remain empty until new activity is created.
+- The local SQLite database is not read, copied, or modified by PostgreSQL startup.
+- No browser code receives the database URL or a database credential.
+- Keep PR #9 open until live Render connectivity and the end-to-end smoke checks pass. If the deployment fails, restore the previous Render deployment before further changes.
