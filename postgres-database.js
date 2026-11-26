@@ -89,7 +89,7 @@ function createPostgresDatabase({ pool, ownsPool = false }) {
             },
             async run(...values) {
                 let statement = normalized;
-                if (/^\s*INSERT\s+INTO\s+(?!app\.catalogue_migrations\b)/i.test(statement) &&
+                if (/^\s*INSERT\s+INTO\s+(?![\w.]*catalogue_migrations\b)/i.test(statement) &&
                     !/\bRETURNING\b/i.test(statement)) {
                     statement = statement.replace(/;?\s*$/, " RETURNING id");
                 } else if (/^\s*INSERT\s+OR\s+IGNORE\s+INTO\s+/i.test(sql) &&
