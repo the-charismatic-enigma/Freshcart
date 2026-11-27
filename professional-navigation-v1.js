@@ -28,7 +28,24 @@
     });
 
     nav.addEventListener("click", event => {
-        if (event.target.closest("a")) closeMenu();
+        const link = event.target.closest('a[href^="#"]');
+        if (!link) return;
+
+        const href = link.getAttribute("href");
+        closeMenu();
+
+        // My Orders has its own authenticated view controller and document-level handler.
+        if (!href || href === "#" || href === "#my-orders") return;
+
+        const target = document.getElementById(decodeURIComponent(href.slice(1)));
+        if (!target) return;
+
+        // Explicitly perform the in-page navigation after closing the mobile menu.
+        // This avoids relying on the browser's default anchor action while the menu collapses.
+        event.preventDefault();
+        if (window.location.hash !== href) window.location.hash = href;
+        const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        target.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
     });
 
     document.addEventListener("keydown", event => {
