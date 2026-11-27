@@ -1,6 +1,11 @@
-const cart = JSON.parse(
-    sessionStorage.getItem("freshcartCheckoutCart") || "[]"
-);
+const cart = (() => {
+    try {
+        const saved = JSON.parse(sessionStorage.getItem("freshcartCheckoutCart") || "[]");
+        return Array.isArray(saved) ? saved : [];
+    } catch (error) {
+        return [];
+    }
+})();
 
 const itemsContainer = document.getElementById("checkout-items");
 const itemCount = document.getElementById("item-count");
@@ -26,19 +31,23 @@ function showMessage(message, isError = true) {
     if (!box) {
         box = document.createElement("p");
         box.id = "fc-checkout-message";
-        box.setAttribute("role", "status");
+        box.setAttribute("role", isError ? "alert" : "status");
         box.style.cssText =
             "margin:12px 0;padding:12px;border-radius:8px;font-size:13px;line-height:1.5;";
         checkoutForm.insertBefore(box, submitButton);
     }
 
     box.textContent = message;
+    box.dataset.state = isError ? "error" : "info";
+    box.setAttribute("role", isError ? "alert" : "status");
+    box.setAttribute("aria-live", isError ? "assertive" : "polite");
     box.style.background = isError ? "#fff1ed" : "#edf7ef";
     box.style.color = isError ? "#9b3525" : "#245b38";
 }
 
 function setButtonState(disabled, text) {
     submitButton.disabled = disabled;
+    submitButton.setAttribute("aria-busy", String(disabled && text.toLowerCase().includes("placing")));
     submitButton.textContent = text;
     submitButton.style.opacity = disabled ? "0.65" : "1";
     submitButton.style.cursor = disabled ? "not-allowed" : "pointer";
@@ -111,7 +120,7 @@ function renderCheckout() {
 
 async function loadLiveProducts() {
     try {
-        const response = await fetch(API_BASE + "/api/products");
+        const response = await fetch(API_BASE + "/api/products", { headers: { Accept: "application/json" }, cache: "no-store" });
         if (!response.ok) throw new Error("Product API unavailable");
 
         const data = await response.json();
@@ -121,9 +130,12 @@ async function loadLiveProducts() {
 
         liveProducts = data.products;
         renderCheckout();
+        const messageBox = document.getElementById("fc-checkout-message");
+        if (messageBox && messageBox.dataset.state === "info") messageBox.remove();
     } catch (error) {
         console.warn("Using saved checkout product details:", error.message);
         renderCheckout();
+        showMessage("We couldn’t refresh product details. Your saved cart is preserved; the demo server will recheck current stock when you submit.", false);
     }
 }
 
@@ -252,9 +264,13 @@ async function placeOrder(event) {
                     "Your sign-in session has expired. Return to FreshCart and sign in again. Your cart is still saved."
                 );
             } else {
+                const serverMessage = data.message || data.error;
                 showMessage(
-                    data.message || data.error ||
-                    "The server could not place this order. Your cart has been preserved."
+                    response.status === 409
+                        ? (serverMessage || "Some items are no longer available in the requested quantity. Your cart has been preserved.")
+                        : response.status >= 500
+                            ? "The demo order service is temporarily unavailable. Please try again; your cart is preserved."
+                            : (serverMessage || "The demo server could not place this order. Your cart has been preserved.")
                 );
             }
 
@@ -272,7 +288,7 @@ async function placeOrder(event) {
     } catch (error) {
         console.error("FreshCart order request failed:", error);
         showMessage(
-            "Could not reach the FreshCart server. Check that the server is still running. Your cart has been preserved."
+            "We couldn’t reach the FreshCart demo server. Check your connection and try again. Your cart has been preserved."
         );
         setButtonState(false, "Place demo order →");
     }
