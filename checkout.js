@@ -22,7 +22,23 @@ function formatPrice(amount) {
 }
 
 function getToken() {
-    return localStorage.getItem("freshcartAuthToken");
+    try { return localStorage.getItem("freshcartAuthToken"); }
+    catch (error) { return null; }
+}
+
+function setCheckoutCatalogueStatus(kind, text) {
+    let box = document.getElementById("fc-checkout-catalogue-status");
+    if (!box) {
+        box = document.createElement("p");
+        box.id = "fc-checkout-catalogue-status";
+        box.className = "fc-checkout-catalogue-status";
+        box.setAttribute("role", "status");
+        box.setAttribute("aria-live", "polite");
+        itemsContainer.parentNode.insertBefore(box, itemsContainer);
+    }
+    box.dataset.state = kind;
+    box.textContent = text || "";
+    box.hidden = !text;
 }
 
 function showMessage(message, isError = true) {
@@ -119,6 +135,8 @@ function renderCheckout() {
 }
 
 async function loadLiveProducts() {
+    setCheckoutCatalogueStatus("loading", "Refreshing product details…");
+    itemsContainer.setAttribute("aria-busy", "true");
     try {
         const response = await fetch(API_BASE + "/api/products", { headers: { Accept: "application/json" }, cache: "no-store" });
         if (!response.ok) throw new Error("Product API unavailable");
@@ -130,12 +148,15 @@ async function loadLiveProducts() {
 
         liveProducts = data.products;
         renderCheckout();
+        setCheckoutCatalogueStatus("", "");
         const messageBox = document.getElementById("fc-checkout-message");
         if (messageBox && messageBox.dataset.state === "info") messageBox.remove();
     } catch (error) {
         console.warn("Using saved checkout product details:", error.message);
         renderCheckout();
-        showMessage("We couldn’t refresh product details. Your saved cart is preserved; the demo server will recheck current stock when you submit.", false);
+        setCheckoutCatalogueStatus("warning", "Product details could not be refreshed. Your saved cart is preserved; the demo server will recheck current stock when you submit.");
+    } finally {
+        itemsContainer.removeAttribute("aria-busy");
     }
 }
 
