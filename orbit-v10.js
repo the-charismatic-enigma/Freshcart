@@ -677,7 +677,7 @@
     money: money, fmtDate: fmtDate, todayStr: todayStr, parseYMD: parseYMD, uid: uid,
     catalogue: catalogue, productById: productById, stockOf: stockOf, bagMap: bagMap,
     stem: stem, tokens: tokens, readQty: readQty, packsFor: packsFor, matchText: matchText,
-    parseCommand: parseCommand, missionFromParse: missionFromParse, buildTemplate: buildTemplate,
+    parseCommand: parseCommand, describeParse: describeParse, servingsPerPack: servingsPerPack, missionFromParse: missionFromParse, buildTemplate: buildTemplate,
     buildBudget: buildBudget, buildHistory: buildHistory, applyTemplate: applyTemplate,
     newMission: newMission, newLine: newLine, evaluate: evaluate, fitToBudget: fitToBudget,
     resetSuggestions: resetSuggestions, pantryStatus: pantryStatus, pantryCredit: pantryCredit,
