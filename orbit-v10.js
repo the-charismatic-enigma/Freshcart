@@ -1664,7 +1664,7 @@
     b.appendChild(sectionHead("How ORBIT works", "ORBIT uses a local language-aware planner. It interprets supported meal types, group sizes, budgets and catalogue products, then explains its estimates. It is not connected to a generative AI service."));
     var items = [
       ["Catalogue match", "You named something and FreshCart sells it. ORBIT matches by words in the product name, and tells you when a match is partial."],
-      ["Rule-based", "ORBIT's built-in rules picked a product for a need, such as \"something juicy\" for breakfast."],
+      ["Meal and product intent", "ORBIT recognises supported meal requests, group sizes and product names, then estimates quantities from pack sizes in the catalogue."],
       ["Estimate", "Rough quantities and keeping times. They are guides, not facts, and you can change every one."],
       ["From your orders", "Counted from your own order history when you are signed in. Nothing is guessed."]
     ];
