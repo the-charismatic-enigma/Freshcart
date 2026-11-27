@@ -264,9 +264,10 @@ async function placeOrder(event) {
 
         const orderReference = data.order.orderNumber || String(data.order.id);
         sessionStorage.removeItem("freshcartCheckoutCart");
-        window.location.assign(
-            "order-confirmation.html?order=" + encodeURIComponent(orderReference)
-        );
+        const confirmationUrl = new URL("/index.html", window.location.origin);
+        confirmationUrl.searchParams.set("freshcartOrder", orderReference);
+        confirmationUrl.hash = "my-orders";
+        window.location.assign(confirmationUrl.toString());
 
     } catch (error) {
         console.error("FreshCart order request failed:", error);

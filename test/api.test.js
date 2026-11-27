@@ -168,18 +168,25 @@ test("FreshCart API and catalogue integration", async t => {
             assert.ok(html.includes("window.location.replace(" + String.fromCharCode(39) + "/" + String.fromCharCode(35) + "my-orders" + String.fromCharCode(39) + ")"));
         });
 
-        await t.test("standalone order-confirmation page and assets are served", async () => {
-            const page = await fetch(baseUrl + "/order-confirmation.html");
+        await t.test("legacy order-confirmation URL returns customers to integrated My Orders", async () => {
+            const page = await fetch(baseUrl + "/order-confirmation.html?order=FC-DEMO-123");
             assert.equal(page.status, 200);
             const html = await page.text();
-            assert.match(html, /order-confirmation\.css/);
-            assert.match(html, /order-confirmation\.js/);
-            assert.match(html, /DEMO ORDER CONFIRMED/);
+            assert.match(html, /Opening My Orders/);
+            assert.match(html, /freshcartOrder/);
+            assert.match(html, /destination\.hash = "my-orders"/);
+        });
 
-            for (const asset of ["/order-confirmation.css", "/order-confirmation.js"]) {
-                const response = await fetch(baseUrl + asset);
-                assert.equal(response.status, 200);
-            }
+        await t.test("checkout routes successful orders into the integrated customer storefront", async () => {
+            const checkout = await fetch(baseUrl + "/checkout.js");
+            assert.equal(checkout.status, 200);
+            const source = await checkout.text();
+            assert.match(source, /freshcartOrder/);
+            assert.match(source, /confirmationUrl\.hash = "my-orders"/);
+
+            const orders = await fetch(baseUrl + "/customer-orders-v8.js");
+            assert.equal(orders.status, 200);
+            assert.match(await orders.text(), /showConfirmation/);
         });
 
         await t.test("homepage and premium catalogue stylesheet are served", async () => {
