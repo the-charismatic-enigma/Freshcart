@@ -3,59 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101511">
-  <title>Order confirmed | FreshCart</title>
-  <link rel="stylesheet" href="/order-confirmation.css">
-  <script src="/order-confirmation.js" defer></script>
+  <meta name="theme-color" content="#123d2b">
+  <title>Opening My Orders | FreshCart</title>
+  <meta http-equiv="refresh" content="0;url=/index.html#my-orders">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/"><span class="brand-mark">F</span><span>fresh<span class="brand-accent">cart</span><small>THOUGHTFUL SHOPPING</small></span></a>
-    <a class="nav-link" href="/orders.html">My orders <span aria-hidden="true">↗</span></a>
-  </header>
-
-  <main class="wrap">
-    <section class="success-hero" aria-labelledby="page-title">
-      <div class="success-mark" aria-hidden="true"><span>✓</span></div>
-      <p class="eyebrow">DEMO ORDER CONFIRMED</p>
-      <h1 id="page-title">It's all <em>wrapped up.</em></h1>
-      <p class="intro">Your order has been saved successfully in the FreshCart demonstration.</p>
-      <p class="demo-notice"><strong>Demo only:</strong> this is a sample order record. No payment is collected, and no products will be dispatched or delivered.</p>
-    </section>
-
-    <section id="loading" class="state-card" role="status">Loading your order details…</section>
-    <section id="error" class="state-card hidden" role="alert">
-      <h2>We couldn't load this order.</h2>
-      <p id="error-message">Please sign in and open your order history.</p>
-      <a class="button button-secondary" href="/orders.html">Go to My Orders</a>
-    </section>
-
-    <section id="receipt" class="receipt hidden" aria-live="polite">
-      <div class="receipt-heading">
-        <div><p class="eyebrow">YOUR ORDER REFERENCE</p><h2 id="order-number">—</h2></div>
-        <span class="status" id="order-status">Placed</span>
-      </div>
-      <div class="receipt-meta">
-        <div><span>Order date</span><strong id="order-date">—</strong></div>
-        <div><span>Payment</span><strong>Not collected · Demo</strong></div>
-      </div>
-      <div class="receipt-section">
-        <div class="section-title"><h3>Order summary</h3><span id="item-count">0 items</span></div>
-        <div id="order-items" class="items"></div>
-        <div class="total-row"><span>Demo order total</span><strong id="order-total">₹0</strong></div>
-      </div>
-      <div class="receipt-section address-section">
-        <h3>Delivery details used in this demo</h3>
-        <p id="delivery-address">—</p>
-      </div>
-      <div class="receipt-footer">A saved demo record — not a real purchase confirmation.</div>
-    </section>
-
-    <nav class="actions" aria-label="Next steps">
-      <a class="button button-primary" href="/orders.html">View My Orders <span aria-hidden="true">→</span></a>
-      <a class="button button-secondary" href="/">Continue Shopping</a>
-    </nav>
-  </main>
-  <footer>FRESHCART <span>·</span> A CE Technologies demonstration</footer>
+  <p>Opening your order in the FreshCart customer store…</p>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("order");
+    const destination = new URL("/index.html", window.location.origin);
+    if (reference) destination.searchParams.set("freshcartOrder", reference);
+    destination.hash = "my-orders";
+    window.location.replace(destination.toString());
+  </script>
+  <noscript><a href="/index.html#my-orders">Continue to My Orders</a></noscript>
 </body>
 </html>
