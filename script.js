@@ -126,8 +126,9 @@ async function fcV41LoadProducts() {
 
         if (!response.ok ||
             payload.success !== true ||
-            !Array.isArray(payload.products)) {
-            throw new Error("Invalid product API response.");
+            !Array.isArray(payload.products) ||
+            payload.products.length === 0) {
+            throw new Error("Invalid or empty product API response.");
         }
 
         const liveProducts = payload.products.map(product => ({
@@ -194,8 +195,25 @@ async function fcV41LoadProducts() {
                     : "No products are available in the saved demo catalogue.");
         } catch (fallbackError) {
             console.error("FreshCart bundled catalogue error:", fallbackError);
+
+            // Keep the small, bundled starter catalogue visible when both remote
+            // sources fail. Previously the page retained these products in memory
+            // but never rendered them, leaving a blank product area on mobile.
+            if (Array.isArray(products) && products.length > 0) {
+                cart = cart.map(item => {
+                    const latest = products.find(product => product.id === Number(item.id));
+                    return latest ? { ...latest, quantity: item.quantity } : item;
+                });
+                updateCart();
+                displayProducts();
+                setCatalogueStatus("warning",
+                    "The live catalogue is temporarily unavailable. Showing the built-in demo preview; stock may be outdated.",
+                    "Retry");
+                return;
+            }
+
             setCatalogueStatus("error",
-                "We couldn’t load the live or saved catalogue. The built-in preview may be outdated.",
+                "We couldn’t load the live or saved catalogue. Please retry.",
                 "Retry");
         }
     }
