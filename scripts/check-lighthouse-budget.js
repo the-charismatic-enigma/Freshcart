@@ -20,9 +20,6 @@ const results = {
     cls: metric("cumulative-layout-shift")
 };
 
-console.log("FreshCart automated mobile Lighthouse results");
-console.log(JSON.stringify(results, null, 2));
-
 const checks = [
     ["Performance score", results.performance >= 45, ">= 45", results.performance],
     ["Accessibility score", results.accessibility >= 95, ">= 95", results.accessibility],
@@ -33,11 +30,59 @@ const checks = [
     ["Cumulative Layout Shift", Number.isFinite(results.cls) && results.cls <= 0.1, "<= 0.1", results.cls]
 ];
 
-const failures = checks.filter(([, passed]) => !passed);
+const diagnosticIds = [
+    "mainthread-work-breakdown",
+    "long-tasks",
+    "dom-size",
+    "bootup-time",
+    "render-blocking-resources",
+    "uses-responsive-images",
+    "uses-optimized-images",
+    "uses-long-cache-ttl",
+    "unused-javascript",
+    "largest-contentful-paint-element",
+    "lcp-discovery-insight",
+    "third-party-summary"
+];
+
+function clean(value) {
+    return String(value ?? "").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+}
+
+function diagnosticRows() {
+    return diagnosticIds.flatMap(id => {
+        const audit = report.audits[id];
+        if (!audit) return [];
+        const detailItems = audit.details?.items || [];
+        const examples = detailItems.slice(0, 4).map(item => {
+            const label = item.groupLabel || item.url || item.node?.snippet ||
+                item.entity || item.label || item.source || "";
+            const numbers = ["duration", "total", "scripting", "scriptParseCompile", "wastedMs", "wastedBytes", "nodeCount"]
+                .filter(key => Number.isFinite(item[key]))
+                .map(key => key + "=" + Math.round(item[key]));
+            return [clean(label), numbers.join(", ")].filter(Boolean).join(" (") +
+                (numbers.length ? ")" : "");
+        }).filter(Boolean);
+        return [{
+            id,
+            result: audit.displayValue || (audit.score === null ? "informative" : "score " + audit.score),
+            examples: examples.join("; ")
+        }];
+    });
+}
+
+console.log("FreshCart automated mobile Lighthouse results");
+console.log(JSON.stringify(results, null, 2));
+console.log("Diagnostic audits");
+for (const row of diagnosticRows()) {
+    console.log(row.id + ": " + row.result + (row.examples ? " — " + row.examples : ""));
+}
+
 for (const [name, passed, target, actual] of checks) {
     console.log((passed ? "PASS" : "FAIL") + " " + name + ": " + actual + " (target " + target + ")");
 }
 
+const failures = checks.filter(([, passed]) => !passed);
 const summaryPath = process.env.GITHUB_STEP_SUMMARY;
 if (summaryPath) {
     const lines = [
@@ -52,6 +97,14 @@ if (summaryPath) {
         "| LCP | " + Math.round(results.lcpMs) + " ms | <= 6000 ms |",
         "| TBT | " + Math.round(results.tbtMs) + " ms | <= 2500 ms |",
         "| CLS | " + results.cls + " | <= 0.1 |",
+        "",
+        "### Performance diagnostics",
+        "",
+        "| Audit | Finding | Representative items |",
+        "|---|---|---|",
+        ...diagnosticRows().map(row =>
+            "| " + row.id + " | " + clean(row.result) + " | " + clean(row.examples) + " |"
+        ),
         "",
         failures.length ? "**Result: budget failed.**" : "**Result: all automated gates passed.**"
     ];
