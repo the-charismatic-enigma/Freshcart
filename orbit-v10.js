@@ -1508,13 +1508,17 @@
   }
 
   /* ---------- for you: personalisation from your own signed-in order history ---------- */
+  /* FreshCart stores the customer session in localStorage; ORBIT reads that same
+     value directly and never copies it into another storage area. */
+  function getAuthToken() {
+    try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; }
+  }
   function hasToken() {
-    try { return !!sessionStorage.getItem(TOKEN_KEY); } catch (e) { return false; }
+    return !!getAuthToken();
   }
   /* The token is read here, used for this one request, and never copied anywhere. */
   function fetchOrders(done) {
-    var token = null;
-    try { token = sessionStorage.getItem(TOKEN_KEY); } catch (e) {}
+    var token = getAuthToken();
     if (!token) { done({ state: "signedout" }); return; }
     fetch("/api/orders", { headers: { Authorization: "Bearer " + token, Accept: "application/json" }, cache: "no-store" })
       .then(function (r) {
