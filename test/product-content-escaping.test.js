@@ -92,3 +92,43 @@ test("non-Unsplash approved images retain their safe source without generated va
     assert.equal(result.src, "https://cdn.example/image.jpg");
     assert.equal(result.srcset, "");
 });
+
+const indexSource = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+
+test("customer scripts defer execution while preserving dependency order", () => {
+    const expected = [
+        "product-filters.js",
+        "script.js?v=20261127-catalogue-fallback",
+        "professional-navigation-v1.js",
+        "customer-account-v8.js",
+        "customer-orders-v8.js?v=20261127-1",
+        "freshcart-v9.js",
+        "freshcart-v9-part3.js?v=20261127-planner-v1",
+        "orbit-v10.js?v=20261127-planner-v1"
+    ];
+    const tags = [...indexSource.matchAll(/<script\\b[^>]*src="([^"]+)"[^>]*>/g)];
+    const ordered = tags.map(match => match[1]);
+    let previous = -1;
+    for (const src of expected) {
+        const index = ordered.indexOf(src);
+        assert.ok(index > previous, src + " keeps its dependency order");
+        assert.match(tags[index][0], /\\sdefer(?:\\s|>)/, src + " is deferred");
+        previous = index;
+    }
+});
+
+test("initial catalogue is not rendered twice before the live or fallback loader", () => {
+    const initial = source.match(/installV2Styles\\(\\);\\s*installToolbar\\(\\);([\\s\\S]*?)console\\.log\\("FreshCart V2 initialized successfully\\."\\)/);
+    assert.ok(initial, "initial storefront setup exists");
+    assert.doesNotMatch(initial[1], /displayProducts\\(\\)/);
+    assert.match(source, /async function fcV41LoadProducts\\(\\)[\\s\\S]*?displayProducts\\(\\)/);
+    assert.match(source, /fcV41LoadProducts\\(\\);/);
+});
+
+test("mobile category image sizes match the two-column category grid", () => {
+    const cards = [...indexSource.matchAll(/<a href="#products" class="category-card"[\\s\\S]*?<img[^>]+>/g)];
+    assert.equal(cards.length, 3, "all three category images are covered");
+    for (const card of cards) {
+        assert.match(card[0], /sizes="\\(max-width: 700px\\) calc\\(\\(90vw - 12px\\) \/ 2\\), \\(max-width: 950px\\) 45vw, 30vw"/);
+    }
+});
