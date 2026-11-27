@@ -179,3 +179,34 @@
 @media (prefers-reduced-motion: reduce) {
   .fc-p3-fab, .fc-p3-overlay { transition: none; }
 }
+
+/* Natural-language group-size prompt */
+.fc-p3-prompt-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.fc-p3-prompt {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--p3-ink);
+  background: #fff;
+  border: 1px solid var(--p3-line);
+  border-radius: 8px;
+}
+.fc-p3-prompt:focus-visible {
+  outline: 3px solid var(--p3-amber);
+  outline-offset: 2px;
+}
+.fc-p3-prompt-help {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: #55685b;
+}
+@media (max-width: 380px) {
+  .fc-p3-prompt-wrap { grid-template-columns: 1fr; }
+}

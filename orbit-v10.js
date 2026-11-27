@@ -4,7 +4,7 @@
 (function (root) {
   "use strict";
 
-  var MAXQ = 20;
+  var MAXQ = 999;
   var SOURCES = { catalogue: 1, rule: 1, history: 1, manual: 1 };
 
   /* ---------- small helpers ---------- */
@@ -103,6 +103,24 @@
   function packPieces(unit) {
     var m = /(\d+)\s*(?:pcs?|pieces?)\b/i.exec(String(unit || ""));
     return m ? Number(m[1]) : null;
+  }
+  function servingsPerPack(product) {
+    var name = String(product && product.name || "").toLowerCase();
+    var unit = String(product && product.unit || "");
+    var dm = /(\d+(?:\.\d+)?)\s*dozen\b/i.exec(unit);
+    var pm = /(\d+(?:\.\d+)?)\s*(?:pcs?|pieces?)\b/i.exec(unit);
+    var gm = /(\d+(?:\.\d+)?)\s*(kg|g|gm)\b/i.exec(unit);
+    if (/banana/.test(name)) return dm ? Math.max(1, Math.round(Number(dm[1]) * 12)) : (pm ? Math.max(1, Math.round(Number(pm[1]))) : 12);
+    if (pm && /avocado/.test(name)) return Math.max(1, Math.round(Number(pm[1])));
+    if (pm && /pineapple|watermelon|muskmelon/.test(name)) return Math.max(1, Math.round(Number(pm[1]) * 4));
+    if (dm) return Math.max(1, Math.round(Number(dm[1]) * 12));
+    if (pm) return Math.max(1, Math.round(Number(pm[1])));
+    if (gm) {
+      var grams = Number(gm[1]) * (/kg/i.test(gm[2]) ? 1000 : 1);
+      var portion = /strawberr|grape|berry/.test(name) ? 50 : (/orange|lemon|lime|citrus/.test(name) ? 250 : 200);
+      return Math.max(1, Math.round(grams / portion));
+    }
+    return 1;
   }
 
   var NUMW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -214,9 +232,10 @@
       source: SOURCES[source] ? source : "manual", slot: str(slot, 60), basis: str(basis, 160), note: "" };
   }
 
-  function slotBasis(slot) {
-    var p = slot.perPerson;
-    return "Estimate: " + (p < 1 ? "1 pack per " + Math.round(1 / p) + " people" : p + " per person") + ", rounded up";
+  function slotBasis(slot, product, people) {
+    var serves = servingsPerPack(product);
+    return "Estimate: " + str(product.unit || "1 pack", 20) + " serves about " + serves +
+      (serves === 1 ? " person" : " people") + "; rounded up for " + people + (people === 1 ? " person" : " people");
   }
   function resolveSlot(slot, taken) {
     var list = catalogue();
@@ -250,8 +269,8 @@
       if (!p) { reqs.push({ label: slot.label, pid: null }); return; }
       taken[p.id] = true;
       if (extraIds[Number(p.id)]) { reqs.push({ label: slot.label, pid: Number(p.id) }); return; }
-      var need = Math.max(1, Math.ceil(m.people * slot.perPerson - 1e-9));
-      var line = newLine(p.id, need, "rule", slotBasis(slot), slot.label);
+      var need = Math.max(1, Math.ceil(m.people / servingsPerPack(p) - 1e-9));
+      var line = newLine(p.id, need, "rule", slotBasis(slot, p, m.people), slot.label);
       var prev = old[Number(p.id)];
       if (prev && prev.source === "rule") { line.userQty = prev.userQty; line.included = prev.included; }
       lines.push(line);
@@ -265,6 +284,7 @@
     var m = newMission("template", tpl.title, people || tpl.defaultPeople);
     m.templateId = tpl.id;
     m.budget = budget > 0 ? budget : null;
+    if (tpl.id === "breakfast") m.notice = "Fruit-focused breakfast accompaniment only. The current catalogue does not represent a complete breakfast menu; add any other ingredients you need separately.";
     applyTemplate(m);
     return m;
   }
@@ -312,10 +332,29 @@
   }
 
   /* ---------- command parsing (typed or spoken text) ---------- */
+  function normalizePeopleWords(text) {
+    var tens = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+    var ones = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+    return String(text || "").toLowerCase().replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[-\s]+(one|two|three|four|five|six|seven|eight|nine))?\b/g, function (_, ten, one) {
+      return String(tens[ten] + (one ? ones[one] : 0));
+    });
+  }
+  function describeParse(result) {
+    var parts = [];
+    if (result.templateId) {
+      var tpl = templateById(result.templateId);
+      if (tpl) parts.push(tpl.title);
+    }
+    if (result.people) parts.push("for " + result.people + (result.people === 1 ? " person" : " people"));
+    if (result.budget) parts.push("within " + money(result.budget));
+    if (result.items && result.items.length) parts.push(result.items.length + (result.items.length === 1 ? " matched product" : " matched products"));
+    if (result.unmatched && result.unmatched.length) parts.push("needs checking: " + result.unmatched.join(", "));
+    return parts.length ? "I understand: " + parts.join(" · ") + ". Quantities are estimated from catalogue pack sizes; review before adding anything." : "I can interpret a meal, group size, budget, or named FreshCart products.";
+  }
   function parseCommand(raw) {
     var text = String(raw || "").trim();
     if (!text) return { ok: false, error: "empty" };
-    var low = text.toLowerCase();
+    var low = normalizePeopleWords(text.toLowerCase());
     var m, i;
 
     var budget = null;
@@ -331,14 +370,14 @@
 
     var people = null;
     var peopleRes = [
-      /(?:for|serves?)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b(?!\s*(?:kg|g\b|rupees|rs\b|\u20B9))/,
-      /(\d{1,2})\s*(?:people|persons?|guests?|of us)/
+      /(?:for|serves?|serving)\s+(\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten)\b(?:\s*(?:people|persons?|guests?))?(?!\s*(?:kg|g\b|rupees|rs\b|\u20B9))/,
+      /(\d{1,4})\s*(?:people|persons?|guests?|of us)\b/
     ];
     for (i = 0; i < peopleRes.length; i++) {
       m = peopleRes[i].exec(low);
       if (m) {
         var pv = isNaN(Number(m[1])) ? NUMW[m[1]] : Number(m[1]);
-        if (pv >= 1 && pv <= 20) { people = pv; low = low.replace(m[0], " "); break; }
+        if (pv >= 1 && pv <= 1000) { people = pv; low = low.replace(m[0], " "); break; }
       }
     }
 
@@ -590,7 +629,7 @@
       title: str(raw.title, 60) || "Mission",
       kind: kinds[raw.kind] ? raw.kind : "list",
       templateId: templateById(raw.templateId) ? raw.templateId : null,
-      people: clampInt(raw.people, 1, 20, 2),
+      people: clampInt(raw.people, 1, 1000, 2),
       budget: Number(raw.budget) > 0 && Number(raw.budget) <= 1000000 ? Math.round(Number(raw.budget)) : null,
       creditPantry: raw.creditPantry !== false,
       lines: [], requirements: [], unmatched: [],
@@ -638,7 +677,7 @@
     money: money, fmtDate: fmtDate, todayStr: todayStr, parseYMD: parseYMD, uid: uid,
     catalogue: catalogue, productById: productById, stockOf: stockOf, bagMap: bagMap,
     stem: stem, tokens: tokens, readQty: readQty, packsFor: packsFor, matchText: matchText,
-    parseCommand: parseCommand, missionFromParse: missionFromParse, buildTemplate: buildTemplate,
+    parseCommand: parseCommand, describeParse: describeParse, servingsPerPack: servingsPerPack, missionFromParse: missionFromParse, buildTemplate: buildTemplate,
     buildBudget: buildBudget, buildHistory: buildHistory, applyTemplate: applyTemplate,
     newMission: newMission, newLine: newLine, evaluate: evaluate, fitToBudget: fitToBudget,
     resetSuggestions: resetSuggestions, pantryStatus: pantryStatus, pantryCredit: pantryCredit,
@@ -708,7 +747,7 @@
     S.pantry = (Array.isArray(ps) ? ps : []).slice(0, MAX_PANTRY).map(E.sanitizePantryItem).filter(Boolean);
     var pr = load(KEYS.prefs, {});
     var pp = Math.floor(Number(pr && pr.people));
-    S.prefs = { people: pp >= 1 && pp <= 20 ? pp : 2 };
+    S.prefs = { people: pp >= 1 && pp <= 1000 ? pp : 2 };
   }
   function saveMissions() {
     if (!save(KEYS.missions, S.missions)) setBanner("error", "ORBIT could not save on this device, so recent changes may be lost when you close the page.");
@@ -857,7 +896,7 @@
     ui.input.type = "text";
     ui.input.id = "fc-orbit-input";
     ui.input.maxLength = 300;
-    ui.input.placeholder = "Try \"breakfast for 2 under 300\" or \"oranges, 2 bananas\"";
+    ui.input.placeholder = "Try \"breakfast for 21 people\", \"fruit salad for 6\", or \"2 kg oranges\"";
     ui.input.setAttribute("aria-label", "Tell ORBIT what you need");
     ui.input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); runCommand(); } });
     ui.mic = btn("Voice", "ob-mic", toggleVoice);
@@ -871,6 +910,13 @@
     ui.cmdmsg = el("div", "ob-cmdmsg");
     ui.cmdmsg.setAttribute("role", "status");
     ui.cmdmsg.setAttribute("aria-live", "polite");
+    ui.input.addEventListener("input", function () {
+      var value = ui.input.value.trim();
+      if (!value) { setCmdMsg(null, ""); return; }
+      var preview = E.parseCommand(value);
+      if (preview.ok) setCmdMsg("info", E.describeParse(preview));
+      else setCmdMsg("info", "Keep typing: add a meal or product, a group size (for example 21 people), and an optional budget.");
+    });
     dlg.appendChild(ui.cmdmsg);
 
     var tabs = el("div", "ob-tabs");
@@ -1176,8 +1222,8 @@
       pw.appendChild(el("span", "ob-ctl-label", "People"));
       pw.appendChild(stepper(m.people,
         function () { m.people = Math.max(1, m.people - 1); E.applyTemplate(m); touch(m); renderBody(false); },
-        function () { m.people = Math.min(20, m.people + 1); E.applyTemplate(m); touch(m); renderBody(false); },
-        m.people <= 1, m.people >= 20, "people"));
+        function () { m.people = Math.min(1000, m.people + 1); E.applyTemplate(m); touch(m); renderBody(false); },
+        m.people <= 1, m.people >= 1000, "people"));
       ctl.appendChild(pw);
     }
     var bw = el("label", "ob-ctl");
@@ -1615,10 +1661,10 @@
   /* ---------- about ---------- */
   function renderAbout() {
     var b = ui.body;
-    b.appendChild(sectionHead("How ORBIT works", "This version uses fixed rules and your own data. It is not generative AI."));
+    b.appendChild(sectionHead("How ORBIT works", "ORBIT uses a local language-aware planner. It interprets supported meal types, group sizes, budgets and catalogue products, then explains its estimates. It is not connected to a generative AI service."));
     var items = [
       ["Catalogue match", "You named something and FreshCart sells it. ORBIT matches by words in the product name, and tells you when a match is partial."],
-      ["Rule-based", "ORBIT's built-in rules picked a product for a need, such as \"something juicy\" for breakfast."],
+      ["Meal and product intent", "ORBIT recognises supported meal requests, group sizes and product names, then estimates quantities from pack sizes in the catalogue."],
       ["Estimate", "Rough quantities and keeping times. They are guides, not facts, and you can change every one."],
       ["From your orders", "Counted from your own order history when you are signed in. Nothing is guessed."]
     ];
@@ -1632,7 +1678,7 @@
     b.appendChild(list);
     b.appendChild(sectionHead("What ORBIT will not do", null));
     var no = el("ul", "ob-plain");
-    ["Add anything to your bag before you approve it.", "Invent products, prices, stock, discounts, nutrition facts or order history.", "Make food-safety or expiry claims. Pantry dates are your estimates.", "Read photos or understand free-form language like an AI assistant. Those need a later version."].forEach(function (t) { no.appendChild(el("li", null, t)); });
+    ["Add anything to your bag before you approve it.", "Invent products, prices, stock, discounts, nutrition facts or order history.", "Make food-safety or expiry claims. Pantry dates are your estimates.", "Understand every open-ended request like a generative AI model; it supports common meal, group-size, budget and product phrases, and flags anything it cannot confidently match."].forEach(function (t) { no.appendChild(el("li", null, t)); });
     b.appendChild(no);
     b.appendChild(sectionHead("Your data on this device", "Missions and pantry items are saved in this browser only, not on your account."));
     b.appendChild(el("p", "ob-card-meta", S.missions.length + " saved " + (S.missions.length === 1 ? "mission" : "missions") + " \u00B7 " + S.pantry.length + " pantry " + (S.pantry.length === 1 ? "item" : "items")));
