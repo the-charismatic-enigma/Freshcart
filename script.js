@@ -1293,9 +1293,22 @@ fcV41LoadProducts();
             document.getElementById("fc-auth-customer-email").textContent =
                 customer.email || "";
         } else {
-            accountButton.textContent = "Sign in";
+            const hasSavedSession = Boolean(localStorage.getItem(tokenKey));
+            accountButton.textContent = hasSavedSession
+                ? (sessionRestoreFailed ? "Reconnect" : "Restoring…")
+                : "Sign in";
             formsPanel.style.display = "block";
             signedPanel.style.display = "none";
+
+            if (hasSavedSession) {
+                setMessage(
+                    "fc-login-message",
+                    sessionRestoreFailed
+                        ? "Connection issue. Your saved session is preserved. Reconnect to restore your account."
+                        : "Restoring your saved session…",
+                    !sessionRestoreFailed
+                );
+            }
         }
     }
 
@@ -1323,7 +1336,9 @@ fcV41LoadProducts();
         try {
             payload = await response.json();
         } catch {
-            throw new Error("The server returned an unreadable response.");
+            const error = new Error("The server returned an unreadable response.");
+            error.status = response.status;
+            throw error;
         }
 
         if (!response.ok || payload.success !== true) {
