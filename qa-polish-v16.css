@@ -4,7 +4,13 @@
 :root { --muted: #59665b; }
 
 /* Small eyebrow labels need at least 4.5:1 contrast on the cream sections. */
-.eyebrow { color: #526a48 !important; }
+.categories-section .eyebrow,
+.products-section .eyebrow,
+.story-content .eyebrow,
+.fc-customer-orders-v8 .eyebrow { color: #526a48 !important; }
+
+/* Story copy uses a separate visual token, so tune it explicitly as well. */
+.story-content p { color: #59665b !important; }
 
 /* Keep the wordmark readable on both the light header and dark footer. */
 .navbar .logo-green { color: #526a48 !important; }
