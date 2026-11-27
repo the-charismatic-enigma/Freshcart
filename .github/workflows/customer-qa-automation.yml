@@ -47,8 +47,8 @@ jobs:
         run: node scripts/qa-checkout-recovery.js
 
   live-mobile-lighthouse:
-    name: Scheduled live mobile Lighthouse audit
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    name: Live mobile Lighthouse audit and diagnostics
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
