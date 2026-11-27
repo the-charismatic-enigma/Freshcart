@@ -16,6 +16,8 @@
 
   /* ---------- My Orders: search, status filters, expandable cards ---------- */
   function initOrders() {
+    /* V8 owns the integrated order-history UI; avoid installing the older duplicate controller. */
+    if (document.getElementById("fc-customer-orders-v8")) return;
     var list = document.getElementById("fc-orders-list");
     if (!list || !list.parentNode) return;
 
