@@ -82,7 +82,7 @@ jobs:
       - name: Run mobile Lighthouse audit
         run: |
           mkdir -p artifacts
-          npx lighthouse https://freshcart-web-xth9.onrender.com/             --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"             --form-factor=mobile             --throttling-method=simulate             --only-categories=performance,accessibility,best-practices,seo             --output=json             --output-path=./artifacts/freshcart-mobile.json
+          npx lighthouse https://freshcart-web-xth9.onrender.com/             --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"             --form-factor=mobile             --throttling-method=simulate             --only-categories=performance,accessibility,best-practices,seo             --output=json             --output-path=./artifacts/freshcart-mobile.json             --save-assets
 
       - name: Enforce Lighthouse regression budgets
         run: node scripts/check-lighthouse-budget.js artifacts/freshcart-mobile.json
