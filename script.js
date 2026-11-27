@@ -1327,7 +1327,9 @@ fcV41LoadProducts();
         }
 
         if (!response.ok || payload.success !== true) {
-            throw new Error(payload.error || "The request could not be completed.");
+            const error = new Error(payload.error || "The request could not be completed.");
+            error.status = response.status;
+            throw error;
         }
 
         return payload;
@@ -1430,13 +1432,22 @@ fcV41LoadProducts();
         closeModal();
     });
 
+    let restoringSession = false;
+    let sessionRestoreFailed = false;
+
     async function restoreSession() {
+        if (restoringSession) return;
+
         const token = localStorage.getItem(tokenKey);
 
         if (!token) {
+            customer = null;
+            sessionRestoreFailed = false;
             renderAccount();
             return;
         }
+
+        restoringSession = true;
 
         try {
             const result = await apiRequest("/api/auth/me", {
@@ -1445,14 +1456,31 @@ fcV41LoadProducts();
             });
 
             customer = result.customer;
+            sessionRestoreFailed = false;
         } catch (error) {
-            localStorage.removeItem(tokenKey);
-            customer = null;
-            console.info("FreshCart session expired or unavailable.");
+            if (error.status === 401) {
+                // Only a definitive authentication rejection invalidates the saved session.
+                localStorage.removeItem(tokenKey);
+                customer = null;
+                sessionRestoreFailed = false;
+                console.info("FreshCart session expired or rejected by the server.");
+            } else {
+                // Network errors, server errors and unreadable responses must not sign users out.
+                sessionRestoreFailed = true;
+                console.warn("FreshCart could not verify the saved session. It has been preserved.", error);
+            }
+        } finally {
+            restoringSession = false;
+            renderAccount();
         }
-
-        renderAccount();
     }
+
+    // Retry a preserved session when the browser regains connectivity or focus.
+    window.addEventListener("online", restoreSession);
+    window.addEventListener("focus", restoreSession);
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") restoreSession();
+    });
 
     renderAccount();
     restoreSession();
