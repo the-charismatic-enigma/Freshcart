@@ -80,7 +80,7 @@ function renderCheckout() {
 
     if (!cart.length) {
         itemsContainer.innerHTML =
-            '<p class="empty-message">Your shopping bag is empty. Return to FreshCart to add products.</p>';
+            '<div class="empty-message"><p>Your shopping bag is empty.</p><a href="index.html#products">Return to FreshCart and explore products →</a></div>';
 
         itemCount.textContent = "0 items";
         subtotalElement.textContent = "₹0";
