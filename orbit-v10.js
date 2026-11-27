@@ -370,7 +370,7 @@
 
     var people = null;
     var peopleRes = [
-      /(?:for|serves?|serving)\s+(\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten)\b(?!\s*(?:kg|g\b|rupees|rs\b|\u20B9))/,
+      /(?:for|serves?|serving)\s+(\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten)\b(?:\s*(?:people|persons?|guests?))?(?!\s*(?:kg|g\b|rupees|rs\b|\u20B9))/,
       /(\d{1,4})\s*(?:people|persons?|guests?|of us)\b/
     ];
     for (i = 0; i < peopleRes.length; i++) {
