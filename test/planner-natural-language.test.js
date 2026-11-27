@@ -41,6 +41,7 @@ test("ORBIT understands breakfast for 21 people and calculates pack quantities",
   assert.equal(parsed.ok, true);
   assert.equal(parsed.templateId, "breakfast");
   assert.equal(parsed.people, 21);
+  assert.deepEqual(parsed.unmatched, []);
 
   const mission = E.missionFromParse(parsed, 2);
   const quantities = Object.fromEntries(mission.lines.map(line => [line.pid, line.need]));
