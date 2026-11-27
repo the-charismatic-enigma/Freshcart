@@ -19,16 +19,16 @@ function contrastRatio(foreground, background) {
 
 test("homepage declares the custom SVG favicon", () => {
   const html = read("index.html");
-  assert.match(html, /rel="icon" type="image\\/svg\\+xml" href="\\/favicon\\.svg"/);
-  assert.match(read("favicon.svg"), /<svg xmlns="http:\\/\\/www\\.w3\\.org\\/2000\\/svg"/);
+  assert.ok(html.includes('rel="icon" type="image/svg+xml" href="/favicon.svg"'));
+  assert.ok(read("favicon.svg").includes('<svg xmlns="http://www.w3.org/2000/svg"'));
 });
 
 test("Task 16 fixes the specific Lighthouse contrast failures", () => {
   const css = read("qa-polish-v16.css");
-  assert.match(css, /:root\\s*\\{\\s*--muted:\\s*#59665b/);
-  assert.match(css, /\\.eyebrow\\s*\\{\\s*color:\\s*#526a48/);
-  assert.match(css, /\\.navbar \\.logo-green\\s*\\{\\s*color:\\s*#526a48/);
-  assert.match(css, /\\.footer \\.logo-green\\s*\\{\\s*color:\\s*#d6e6d2/);
+  assert.ok(css.includes("--muted: #59665b"));
+  assert.ok(css.includes(".eyebrow { color: #526a48"));
+  assert.ok(css.includes(".navbar .logo-green { color: #526a48"));
+  assert.ok(css.includes(".footer .logo-green { color: #d6e6d2"));
   assert.ok(contrastRatio("#59665b", "#faf9f4") >= 4.5, "muted body copy must meet WCAG AA");
   assert.ok(contrastRatio("#526a48", "#faf9f4") >= 4.5, "eyebrow and light-section accents must meet WCAG AA");
   assert.ok(contrastRatio("#d6e6d2", "#103624") >= 4.5, "footer wordmark must meet WCAG AA");
