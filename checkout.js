@@ -279,11 +279,13 @@ async function placeOrder(event) {
 
         if (!response.ok || !data.success || !data.order) {
             if (response.status === 401) {
-                // The token is read from localStorage, so clear that same store.
+                // Only a definitive authentication rejection clears the saved session.
                 localStorage.removeItem("freshcartAuthToken");
                 showMessage(
                     "Your sign-in session has expired. Return to FreshCart and sign in again. Your cart is still saved."
                 );
+                setButtonState(true, "Sign in required");
+                return;
             } else {
                 const serverMessage = data.message || data.error;
                 showMessage(
