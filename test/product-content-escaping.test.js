@@ -51,7 +51,8 @@ test("product cards escape catalogue text and use validated image URLs", () => {
     for (const field of ["name", "category", "unit", "tag"]) {
         assert.ok(renderer[0].includes("fcEscapeHtml(product." + field) || (field === "tag" && renderer[0].includes("fcEscapeHtml(product.tag ||")), field + " is escaped");
     }
-    assert.match(renderer[0], /fcSafeImageUrl\(product\.image\)/);
+    assert.match(renderer[0], /fcResponsiveImageSource\(\s*product\.image/);
+    assert.match(source, /function fcResponsiveImageSource[\s\S]*?fcSafeImageUrl\(value\)/);
 });
 
 test("cart, product details and wishlist escape stored catalogue content", () => {
