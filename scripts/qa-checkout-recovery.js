@@ -141,7 +141,10 @@ async function main() {
         await submit.click();
 
         const error = page.locator("#fc-checkout-message");
-        await error.waitFor({ state: "visible" });
+        await page.waitForFunction(() => {
+            const message = document.getElementById("fc-checkout-message");
+            return message && /couldn’t reach the FreshCart demo server/i.test(message.textContent);
+        });
         assert.match(await error.textContent(), /couldn’t reach the FreshCart demo server/i);
         assert.equal(await submit.isEnabled(), true, "retry button must be re-enabled after connection failure");
 
