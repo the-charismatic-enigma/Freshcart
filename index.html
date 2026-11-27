@@ -5,13 +5,34 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#123d2b">
-
-    <title>FreshCart — Freshness Delivered</title>
-
-    <meta name="description" content="Discover fresh fruits and vegetables at FreshCart. Quality produce, delivered to your doorstep.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <title>FreshCart Demo | Fresh Produce Storefront</title>
+    <meta name="description" content="Explore FreshCart, a customer-facing grocery storefront demo by CE Technologies, with a sample fruit and vegetable catalogue, shopping cart and simulated order tracking.">
+    <link rel="canonical" href="https://freshcart-web-xth9.onrender.com/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="FreshCart Demo">
+    <meta property="og:title" content="FreshCart Demo | Fresh Produce Storefront">
+    <meta property="og:description" content="Explore a sample fruit and vegetable storefront, shopping cart and simulated order tracking by CE Technologies.">
+    <meta property="og:url" content="https://freshcart-web-xth9.onrender.com/">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=1200&amp;auto=format&amp;fit=crop&amp;q=85">
+    <meta property="og:image:alt" content="A colourful selection of fresh fruits">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="FreshCart Demo | Fresh Produce Storefront">
+    <meta name="twitter:description" content="Explore a sample fruit and vegetable storefront by CE Technologies.">
+    <meta name="twitter:image" content="https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=1200&amp;auto=format&amp;fit=crop&amp;q=85">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "FreshCart Demo",
+      "url": "https://freshcart-web-xth9.onrender.com/",
+      "description": "A customer-facing grocery storefront demonstration by CE Technologies."
+    }
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://images.unsplash.com">
 
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
 
@@ -31,6 +52,7 @@
 </head>
 
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 
     <!-- Announcement -->
     <div class="announcement">
@@ -52,14 +74,14 @@
         </nav>
 
         <div class="nav-actions">
-            <button class="search-button" aria-label="Search">⌕</button>
-            <button class="cart-button" aria-label="Shopping cart">
-                Bag <span id="cart-count">0</span>
+            <button class="search-button" type="button" aria-label="Search products" aria-controls="fc-search">⌕</button>
+            <button class="cart-button" type="button" aria-label="Shopping cart" aria-haspopup="dialog" aria-controls="cart-overlay" aria-expanded="false">
+                Bag <span id="cart-count" aria-live="polite" aria-atomic="true">0</span>
             </button>
         </div>
     </header>
 
-    <main>
+    <main id="main-content">
 
         <!-- Hero -->
         <section class="hero" id="home">
@@ -94,6 +116,7 @@
                 <img
                     src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=1100&q=85"
                     alt="A colourful selection of fresh fruits"
+                    width="1100" height="850" fetchpriority="high" decoding="async"
                 >
 
                 <div class="floating-card">
@@ -135,11 +158,11 @@
         </section>
 
         <!-- Categories -->
-        <section class="section categories-section" id="categories">
+        <section class="section categories-section" id="categories" aria-labelledby="categories-heading">
             <div class="section-heading">
                 <div>
                     <span class="eyebrow">EXPLORE OUR COLLECTION</span>
-                    <h2>Shop by <span>category.</span></h2>
+                    <h2 id="categories-heading">Shop by <span>category.</span></h2>
                 </div>
                 <a href="#products" class="view-link">View everything ↗</a>
             </div>
@@ -147,7 +170,7 @@
             <div class="category-grid">
 
                 <a href="#products" class="category-card" data-category-collection="Fresh Fruits">
-                    <img src="https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=500&q=80" alt="Fresh fruits">
+                    <img src="https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=500&q=80" alt="Fresh fruits" width="500" height="500" loading="lazy" decoding="async">
                     <div>
                         <h3>Fresh Fruits</h3>
                         <span>Explore collection →</span>
@@ -155,7 +178,7 @@
                 </a>
 
                 <a href="#products" class="category-card" data-category-collection="Vegetables">
-                    <img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500&q=80" alt="Fresh vegetables">
+                    <img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500&q=80" alt="Fresh vegetables" width="500" height="500" loading="lazy" decoding="async">
                     <div>
                         <h3>Vegetables</h3>
                         <span>Explore collection →</span>
@@ -163,7 +186,7 @@
                 </a>
 
                 <a href="#products" class="category-card" data-category-collection="Healthy Greens">
-                    <img src="https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=500&q=80" alt="Healthy greens">
+                    <img src="https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=500&q=80" alt="Healthy greens" width="500" height="500" loading="lazy" decoding="async">
                     <div>
                         <h3>Healthy Greens</h3>
                         <span>Explore collection →</span>
@@ -174,11 +197,11 @@
         </section>
 
         <!-- Products -->
-        <section class="section products-section" id="products">
+        <section class="section products-section" id="products" tabindex="-1" aria-labelledby="products-heading">
             <div class="section-heading">
                 <div>
                     <span class="eyebrow">A LITTLE SOMETHING FRESH</span>
-                    <h2>Our fresh <span>picks.</span></h2>
+                    <h2 id="products-heading">Our fresh <span>picks.</span></h2>
                 </div>
                 <span class="product-caption">Handpicked for your everyday goodness.</span>
             </div>
@@ -189,14 +212,14 @@
         </section>
 
         <!-- Story -->
-        <section class="story-section" id="about">
+        <section class="story-section" id="about" aria-labelledby="story-heading">
             <div class="story-image">
-                <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=1000&q=85" alt="Fresh produce at a market">
+                <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=1000&q=85" alt="Fresh produce at a market" width="1000" height="750" loading="lazy" decoding="async">
             </div>
 
             <div class="story-content">
                 <span class="eyebrow">A FRESHER WAY TO LIVE</span>
-                <h2>Good food.<br><span>Better days.</span></h2>
+                <h2 id="story-heading">Good food.<br><span>Better days.</span></h2>
                 <p>
                     We believe that fresh food makes everyday life better.
                     That's why we're bringing carefully selected produce
@@ -262,11 +285,11 @@
 </main>
 
 <!-- Shopping Cart Drawer -->
-<div class="cart-overlay" id="cart-overlay">
-    <div class="cart-panel">
+<div class="cart-overlay" id="cart-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="cart-title">
+    <div class="cart-panel" tabindex="-1">
         <div class="cart-header">
-            <h2>Your Shopping Bag</h2>
-            <button id="close-cart" aria-label="Close cart">✕</button>
+            <h2 id="cart-title">Your Shopping Bag</h2>
+            <button type="button" id="close-cart" aria-label="Close shopping bag">✕</button>
         </div>
 
         <div id="cart-items"></div>
@@ -276,7 +299,7 @@
                 <span>Total</span>
                 <strong id="cart-total">₹0</strong>
             </div>
-            <button id="checkout-button">Proceed to Checkout →</button>
+            <button type="button" id="checkout-button">Proceed to Checkout →</button>
         </div>
     </div>
 </div>

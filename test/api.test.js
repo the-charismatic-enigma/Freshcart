@@ -71,7 +71,9 @@ test("FreshCart API and catalogue integration", async t => {
         "customer-orders-v8.js",
         "order-confirmation.html",
         "order-confirmation.css",
-        "order-confirmation.js"
+        "order-confirmation.js",
+        "robots.txt",
+        "sitemap.xml"
     ];
 
     for (const file of files) {
@@ -157,6 +159,37 @@ test("FreshCart API and catalogue integration", async t => {
             for (const asset of ["/customer-orders-v8.css", "/customer-orders-v8.js"]) {
                 const response = await fetch(baseUrl + asset);
                 assert.equal(response.status, 200);
+            }
+        });
+
+        await t.test("SEO routes, crawler metadata, and static cache policies are correct", async () => {
+            const homepage = await fetch(baseUrl + "/");
+            assert.equal(homepage.status, 200);
+            assert.equal(homepage.headers.get("cache-control"), "no-cache");
+            const html = await homepage.text();
+            assert.match(html, /<link rel="canonical" href="https:\/\/freshcart-web-xth9\.onrender\.com\/">/);
+            assert.match(html, /property="og:title"/);
+            assert.match(html, /application\/ld\+json/);
+            assert.match(html, /Skip to main content/);
+
+            const robots = await fetch(baseUrl + "/robots.txt");
+            assert.equal(robots.status, 200);
+            assert.match(robots.headers.get("content-type"), /text\/plain/);
+            assert.match(await robots.text(), /Sitemap: https:\/\/freshcart-web-xth9\.onrender\.com\/sitemap\.xml/);
+
+            const sitemap = await fetch(baseUrl + "/sitemap.xml");
+            assert.equal(sitemap.status, 200);
+            assert.match(sitemap.headers.get("content-type"), /application\/xml/);
+            assert.match(await sitemap.text(), /https:\/\/freshcart-web-xth9\.onrender\.com\//);
+
+            const versionedAsset = await fetch(baseUrl + "/customer-orders-v8.css?v=20261127-1");
+            assert.equal(versionedAsset.status, 200);
+            assert.equal(versionedAsset.headers.get("cache-control"), "public, max-age=31536000, immutable");
+
+            for (const route of ["/checkout.html", "/orders.html", "/order-confirmation.html"]) {
+                const response = await fetch(baseUrl + route);
+                assert.equal(response.status, 200);
+                assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
             }
         });
 
