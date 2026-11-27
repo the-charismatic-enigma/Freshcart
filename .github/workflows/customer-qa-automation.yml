@@ -1,0 +1,97 @@
+name: FreshCart Automated Customer QA
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checkout-recovery:
+    name: Checkout recovery browser test
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Refresh lockfile for declared runtime dependencies
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Install browser-test dependency
+        run: npm install --no-save playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run existing regression suite
+        run: npm test
+
+      - name: Verify checkout failure, cart preservation and retry
+        run: node scripts/qa-checkout-recovery.js
+
+  live-mobile-lighthouse:
+    name: Scheduled live mobile Lighthouse audit
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Lighthouse
+        run: npm install --no-save lighthouse
+
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Wake and verify the live demo service
+        run: |
+          for attempt in {1..24}; do
+            if curl --fail --silent --show-error https://freshcart-web-xth9.onrender.com/api/health; then
+              echo "FreshCart demo service is responding."
+              exit 0
+            fi
+            echo "Waiting for the free demo service to wake (attempt $attempt/24)..."
+            sleep 5
+          done
+          echo "FreshCart demo service did not become healthy."
+          exit 1
+
+      - name: Run mobile Lighthouse audit
+        run: |
+          mkdir -p artifacts
+          npx lighthouse https://freshcart-web-xth9.onrender.com/             --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"             --form-factor=mobile             --throttling-method=simulate             --only-categories=performance,accessibility,best-practices,seo             --output=json             --output-path=./artifacts/freshcart-mobile.json
+
+      - name: Enforce Lighthouse regression budgets
+        run: node scripts/check-lighthouse-budget.js artifacts/freshcart-mobile.json
+
+      - name: Save Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: freshcart-mobile-lighthouse
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
