@@ -117,15 +117,17 @@ async function main() {
 
         await page.addInitScript(() => {
             localStorage.setItem("freshcartAuthToken", "qa-only-auth-token");
-            sessionStorage.setItem("freshcartAuthToken", "qa-only-auth-token");
-            sessionStorage.setItem("freshcartCheckoutCart", JSON.stringify([{
-                id: 1,
-                name: "QA Demo Apple",
-                price: 120,
-                unit: "1 kg",
-                quantity: 2,
-                image: "/favicon.svg"
-            }]));
+            if (window.location.pathname.endsWith("/checkout.html")) {
+                sessionStorage.setItem("freshcartAuthToken", "qa-only-auth-token");
+                sessionStorage.setItem("freshcartCheckoutCart", JSON.stringify([{
+                    id: 1,
+                    name: "QA Demo Apple",
+                    price: 120,
+                    unit: "1 kg",
+                    quantity: 2,
+                    image: "/favicon.svg"
+                }]));
+            }
         });
 
         await page.goto(baseUrl + "/checkout.html", { waitUntil: "domcontentloaded" });
