@@ -64,7 +64,34 @@ const fcCategoryGroups = {
 };
 
 // FRESHCART_V41_LIVE_CATALOGUE
+function setCatalogueStatus(kind, message, actionLabel) {
+    let box = document.getElementById("fc-catalogue-status");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "fc-catalogue-status";
+        box.className = "fc-catalogue-status";
+        box.setAttribute("role", "status");
+        box.setAttribute("aria-live", "polite");
+        if (productGrid && productGrid.parentNode) productGrid.parentNode.insertBefore(box, productGrid);
+    }
+    box.dataset.state = kind || "info";
+    box.replaceChildren();
+    if (message) {
+        const copy = document.createElement("span");
+        copy.textContent = message;
+        box.appendChild(copy);
+    }
+    if (actionLabel) {
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = actionLabel;
+        retry.addEventListener("click", () => fcV41LoadProducts());
+        box.appendChild(retry);
+    }
+    box.hidden = !message;
+}
 async function fcV41LoadProducts() {
+    setCatalogueStatus("loading", "Loading the latest FreshCart catalogue…");
     try {
         const response = await fetch("/api/products", {
             method: "GET",
@@ -87,10 +114,6 @@ async function fcV41LoadProducts() {
             stock: Number(product.stock)
         }));
 
-        if (!liveProducts.length) {
-            throw new Error("The live product catalogue is empty.");
-        }
-
         products = liveProducts;
 
         cart = cart.map(item => {
@@ -105,6 +128,8 @@ async function fcV41LoadProducts() {
 
         updateCart();
         displayProducts();
+        setCatalogueStatus(products.length ? "success" : "empty",
+            products.length ? "" : "No products are available in this demo catalogue right now.");
 
         if (typeof fcV3UpdateWishlistButtons === "function") {
             fcV3UpdateWishlistButtons();
@@ -140,10 +165,15 @@ async function fcV41LoadProducts() {
             }).filter(Boolean);
             updateCart();
             displayProducts();
-            showToast("Showing the saved catalogue; live stock may be outdated.");
+            setCatalogueStatus(products.length ? "warning" : "empty",
+                products.length
+                    ? "The live catalogue is temporarily unavailable. Showing the saved demo catalogue; stock may be outdated."
+                    : "No products are available in the saved demo catalogue.");
         } catch (fallbackError) {
             console.error("FreshCart bundled catalogue error:", fallbackError);
-            showToast("Catalogue unavailable. Please refresh and try again.");
+            setCatalogueStatus("error",
+                "We couldn’t load the live or saved catalogue. The built-in preview may be outdated.",
+                "Retry");
         }
     }
 }
@@ -363,6 +393,10 @@ function displayProducts() {
     });
     $("#fc-result-count").textContent = "Showing " + filtered.length + " of " + products.length + " products";
     if (!filtered.length) {
+        if (!products.length) {
+            productGrid.innerHTML = '<div class="fc-no-results"><h3>No products available right now</h3><p>Please check back or retry the catalogue.</p></div>';
+            return;
+        }
         productGrid.innerHTML = '<div class="fc-no-results"><h3>No products found in this selection</h3>' +
             '<p>Try adjusting your search or filters.</p><button class="fc-category" id="fc-reset-search" type="button">Clear all filters</button></div>';
         return;
@@ -390,15 +424,15 @@ function updateCart() {
     cartCount.textContent = count;
     cartTotal.textContent = formatPrice(total);
 
-    localStorage.setItem("freshcartCart", JSON.stringify(cart));
+    try {
+        localStorage.setItem("freshcartCart", JSON.stringify(cart));
+    } catch (error) {
+        console.warn("FreshCart could not persist the cart in this browser.", error);
+        showToast("Your cart is available for this visit, but could not be saved on this device.");
+    }
 
     if (!cart.length) {
-        cartItems.innerHTML = `
-            <div class="empty-cart">
-                <h3>Your bag is empty</h3>
-                <p>Add something fresh!</p>
-            </div>
-        `;
+        cartItems.innerHTML = '<div class="empty-cart"><h3>Your bag is empty</h3><p>Choose something fresh from the catalogue to get started.</p><button type="button" class="fc-empty-cart-shop">Explore products</button></div>';
         return;
     }
 
@@ -446,6 +480,11 @@ cartOverlay.addEventListener("click", event => {
 });
 
 cartItems.addEventListener("click", event => {
+    if (event.target.closest(".fc-empty-cart-shop")) {
+        cartOverlay.classList.remove("active");
+        document.querySelector("#products")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+    }
     const button = event.target.closest("[data-action]");
     if (!button) return;
 
