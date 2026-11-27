@@ -120,21 +120,56 @@
     return { s: "risk", label: "May go to waste", cap: cap };
   }
 
+  function normalizeCountWords(text) {
+    var tens = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+    var ones = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+    return String(text || "").toLowerCase().replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[-\s]+(one|two|three|four|five|six|seven|eight|nine))?\b/g, function (_, ten, one) {
+      return String(tens[ten] + (one ? ones[one] : 0));
+    });
+  }
+  function parsePlanPrompt(raw) {
+    var text = normalizeCountWords(raw);
+    var m = /(?:for|serves?|serving|family of|group of)\s+(\d{1,4})\b/.exec(text) ||
+      /(\d{1,4})\s*(?:people|persons?|guests?)\b/.exec(text);
+    if (!m) return { ok: false, reason: "count" };
+    var count = Number(m[1]);
+    if (!(count >= 1 && count <= 1000)) return { ok: false, reason: "range" };
+    return { ok: true, people: count };
+  }
+  function servingsPerPack(product) {
+    var name = nameOf(product).toLowerCase();
+    var unit = String(product && product.unit || "");
+    var dm = /(\d+(?:\.\d+)?)\s*dozen\b/i.exec(unit);
+    var pm = /(\d+(?:\.\d+)?)\s*(?:pcs?|pieces?)\b/i.exec(unit);
+    var gm = /(\d+(?:\.\d+)?)\s*(kg|g|gm)\b/i.exec(unit);
+    if (/banana/.test(name)) return dm ? Math.max(1, Math.round(Number(dm[1]) * 12)) : (pm ? Math.max(1, Math.round(Number(pm[1]))) : 12);
+    if (pm && /avocado/.test(name)) return Math.max(1, Math.round(Number(pm[1])));
+    if (pm && /pineapple|watermelon|muskmelon/.test(name)) return Math.max(1, Math.round(Number(pm[1]) * 4));
+    if (dm) return Math.max(1, Math.round(Number(dm[1]) * 12));
+    if (pm) return Math.max(1, Math.round(Number(pm[1])));
+    if (gm) {
+      var grams = Number(gm[1]) * (/kg/i.test(gm[2]) ? 1000 : 1);
+      var portion = /strawberr|grape|berry/.test(name) ? 50 : (/orange|lemon|lime|citrus/.test(name) ? 250 : 200);
+      return Math.max(1, Math.round(grams / portion));
+    }
+    return 1;
+  }
   function getPeople() {
     try {
       var n = parseInt(localStorage.getItem(PEOPLE_KEY), 10);
-      if (n >= 1 && n <= 8) return n;
+      if (n >= 1 && n <= 1000) return n;
     } catch (e) {}
     return 2;
   }
-  function setPeople(n) { try { localStorage.setItem(PEOPLE_KEY, String(n)); } catch (e) {} }
+  function setPeople(n) { try { localStorage.setItem(PEOPLE_KEY, String(Math.max(1, Math.min(1000, Math.floor(Number(n) || 2))))); } catch (e) {} }
 
   function buildRows(items, people) {
     var rows = items.map(function (it) {
       var p = productById(it.id);
       var name = nameOf(p) || ("Item " + it.id);
       var life = lifeFor(name);
-      return { id: it.id, name: name, qty: it.qty, life: life, a: assess(it.qty, life.d, people) };
+      var servings = Math.round(it.qty * servingsPerPack(p) * 10) / 10;
+      return { id: it.id, name: name, qty: it.qty, servings: servings, life: life, a: assess(servings, life.d, people) };
     });
     rows.sort(function (x, y) { return x.life.d - y.life.d; });
     return rows;
@@ -170,7 +205,7 @@
   function planText(rows) {
     var lines = ["FreshCart Fresh Plan (for " + people + (people === 1 ? " person" : " people") + ")"];
     rows.forEach(function (r, i) {
-      lines.push((i + 1) + ". " + r.name + " x" + r.qty + " - best within " + r.life.d + " days - " + r.a.label);
+      lines.push((i + 1) + ". " + r.name + " x" + r.qty + " (about " + r.servings + " portions) - best within " + r.life.d + " days - " + r.a.label);
     });
     return lines.join("\n");
   }
@@ -196,7 +231,7 @@
     var risky = rows.filter(function (r) { return r.a.s === "risk"; });
     var fine = rows.filter(function (r) { return r.a.s !== "risk"; }).length;
     ui.summary.appendChild(el("p", "fc-p3-first", "Eat first: " + rows[0].name + " (best within " + rows[0].life.d + " days)"));
-    ui.summary.appendChild(el("p", "fc-p3-fit", fine + " of " + rows.length + " items fit " + people + (people === 1 ? " person" : " people") + " comfortably."));
+    ui.summary.appendChild(el("p", "fc-p3-fit", fine + " of " + rows.length + " items fit " + people + (people === 1 ? " person" : " people") + " comfortably. Pack sizes are converted to estimated portions."));
     if (risky.length) {
       ui.summary.appendChild(el("p", "fc-p3-warn", "More than you can finish in time: " +
         risky.map(function (r) { return r.name + " (about " + r.a.cap + " is enough)"; }).join(", ") + "."));
@@ -211,7 +246,7 @@
     rows.forEach(function (r, i) {
       var row = el("div", "fc-p3-row fc-p3-" + r.a.s);
       var head = el("div", "fc-p3-rowhead");
-      head.appendChild(el("span", "fc-p3-name", r.name + " x" + r.qty));
+      head.appendChild(el("span", "fc-p3-name", r.name + " x" + r.qty + " (about " + r.servings + " portions)"));
       head.appendChild(el("span", "fc-p3-status", i === 0 ? "Eat first - " + r.a.label : r.a.label));
       row.appendChild(head);
       var track = el("div", "fc-p3-track");
@@ -263,7 +298,39 @@
 
     ui.source = el("p", "fc-p3-source");
     dlg.appendChild(ui.source);
-
+    var promptWrap = el("div", "fc-p3-prompt-wrap");
+    ui.prompt = el("input", "fc-p3-prompt");
+    ui.prompt.type = "text";
+    ui.prompt.maxLength = 160;
+    ui.prompt.placeholder = "Tell Fresh Plan: plan for 21 people";
+    ui.prompt.setAttribute("aria-label", "Describe your household or group size");
+    ui.promptHelp = el("p", "fc-p3-prompt-help", "Try: plan for 21 people, or 21 guests.");
+    var applyPrompt = el("button", "fc-p3-copy", "Apply");
+    applyPrompt.type = "button";
+    function previewPrompt() {
+      var parsed = parsePlanPrompt(ui.prompt.value);
+      ui.promptHelp.textContent = parsed.ok
+        ? "I understand: " + parsed.people + (parsed.people === 1 ? " person." : " people.") + " Press Apply to update the plan."
+        : "Try: plan for 21 people, 21 guests, or family of twenty one.";
+    }
+    function commitPrompt() {
+      var parsed = parsePlanPrompt(ui.prompt.value);
+      if (!parsed.ok) {
+        ui.promptHelp.textContent = parsed.reason === "range" ? "Please enter a group size from 1 to 1,000." : "I couldn't identify the group size. Try: plan for 21 people.";
+        return;
+      }
+      people = parsed.people;
+      setPeople(people);
+      render();
+      ui.promptHelp.textContent = "Updated for " + people + (people === 1 ? " person." : " people.") + " Pack-size estimates are included.";
+    }
+    ui.prompt.addEventListener("input", previewPrompt);
+    ui.prompt.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); commitPrompt(); } });
+    applyPrompt.addEventListener("click", commitPrompt);
+    promptWrap.appendChild(ui.prompt);
+    promptWrap.appendChild(applyPrompt);
+    promptWrap.appendChild(ui.promptHelp);
+    dlg.appendChild(promptWrap);
     var ppl = el("div", "fc-p3-people");
     ppl.appendChild(el("span", null, "People eating"));
     var minus = el("button", "fc-p3-step", "-");
@@ -284,7 +351,7 @@
     dlg.appendChild(ui.list);
 
     ui.foot = el("div", "fc-p3-foot");
-    ui.foot.appendChild(el("p", "fc-p3-note", "Based on typical shelf life and about 1 item per person per day. A guide, not a guarantee."));
+    ui.foot.appendChild(el("p", "fc-p3-note", "Uses estimated portions from each pack size and typical shelf life. Estimates vary; check the actual produce."));
     var copy = el("button", "fc-p3-copy", "Copy plan");
     copy.type = "button";
     ui.foot.appendChild(copy);
@@ -302,7 +369,7 @@
       if (e.key === "Escape" && ui.overlay.classList.contains("is-open")) closePanel();
     });
     minus.addEventListener("click", function () { if (people > 1) { people--; setPeople(people); render(); } });
-    plus.addEventListener("click", function () { if (people < 8) { people++; setPeople(people); render(); } });
+    plus.addEventListener("click", function () { if (people < 1000) { people++; setPeople(people); render(); } });
     copy.addEventListener("click", function () {
       var text = planText(ui.rows || []);
       try {
@@ -325,7 +392,7 @@
     }
   }
 
-  window.FreshCartV9Part3 = { lifeFor: lifeFor, assess: assess, normalizeBag: normalizeBag, version: "V9-Part3" };
+  window.FreshCartV9Part3 = { lifeFor: lifeFor, assess: assess, normalizeBag: normalizeBag, parsePlanPrompt: parsePlanPrompt, servingsPerPack: servingsPerPack, version: "V9-Part3-planner" };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { try { init(); } catch (e) { if (window.console) console.warn("FreshCart V9 Part 3:", e); } });
   else { try { init(); } catch (e) { if (window.console) console.warn("FreshCart V9 Part 3:", e); } }
