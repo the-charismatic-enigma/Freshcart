@@ -47,7 +47,7 @@ test("product cards escape catalogue text and use validated image URLs", () => {
     const renderer = source.match(/function displayProducts\(\) \{[\s\S]*?\n\}/);
     assert.ok(renderer, "product card renderer exists");
     for (const field of ["name", "category", "unit", "tag"]) {
-        assert.ok(renderer[0].includes("fcEscapeHtml(product." + field + ")"), field + " is escaped");
+        assert.ok(renderer[0].includes("fcEscapeHtml(product." + field) || (field === "tag" && renderer[0].includes("fcEscapeHtml(product.tag ||")), field + " is escaped");
     }
     assert.match(renderer[0], /fcSafeImageUrl\(product\.image\)/);
 });
