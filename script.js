@@ -50,6 +50,37 @@ function fcSafeImageUrl(value) {
     }
 }
 
+// Build responsive, modern-format variants only for trusted Unsplash image URLs.
+// Other approved HTTPS/local image sources keep their original safe URL.
+function fcResponsiveImageSource(value, widths = [320, 480, 640, 800], sizes = "(max-width: 700px) 44vw, (max-width: 950px) 45vw, 22vw") {
+    const safeSource = fcSafeImageUrl(value);
+    const result = { src: safeSource, srcset: "", sizes };
+    if (!safeSource) return result;
+
+    try {
+        const sourceUrl = new URL(value, window.location.origin);
+        if (sourceUrl.hostname !== "images.unsplash.com") return result;
+
+        const variants = widths.map(width => {
+            const candidate = new URL(sourceUrl.href);
+            candidate.searchParams.set("auto", "format");
+            candidate.searchParams.set("q", "72");
+            candidate.searchParams.set("w", String(width));
+            return fcSafeImageUrl(candidate.href) + " " + width + "w";
+        });
+        result.src = fcSafeImageUrl(new URL(sourceUrl.href).href);
+        const fallback = new URL(sourceUrl.href);
+        fallback.searchParams.set("auto", "format");
+        fallback.searchParams.set("q", "72");
+        fallback.searchParams.set("w", String(widths[1] || widths[0]));
+        result.src = fcSafeImageUrl(fallback.href);
+        result.srcset = variants.join(", ");
+        return result;
+    } catch {
+        return result;
+    }
+}
+
 function loadSavedCart() {
     try {
         const saved = JSON.parse(localStorage.getItem("freshcartCart") || "[]");
@@ -455,12 +486,20 @@ function displayProducts() {
         const category = fcEscapeHtml(product.category);
         const unit = fcEscapeHtml(product.unit);
         const tag = fcEscapeHtml(product.tag || "FRESH PICK");
-        const image = fcSafeImageUrl(product.image);
+        const responsiveImage = fcResponsiveImageSource(
+            product.image,
+            [320, 480, 640, 800],
+            "(max-width: 700px) 44vw, (max-width: 950px) 45vw, 22vw"
+        );
+        const image = responsiveImage.src;
+        const responsiveImageAttributes = responsiveImage.srcset
+            ? ' srcset="' + responsiveImage.srcset + '" sizes="' + fcEscapeHtml(responsiveImage.sizes) + '"'
+            : "";
         const stock = Number(product.stock == null ? 100 : product.stock);
         const stockColor = stock <= 0 ? "#b42318" : stock <= 5 ? "#b54708" : "#26734d";
         const stockLabel = stock <= 0 ? "Out of stock" : stock <= 5 ? "Only " + stock + " left" : "In stock";
         return '<article class="product-card" data-product-detail="' + id + '">' +
-            '<div class="product-image"><img src="' + image + '" alt="' + name + '" loading="lazy" decoding="async" width="500" height="500">' +
+            '<div class="product-image"><img src="' + image + '"' + responsiveImageAttributes + ' alt="' + name + '" loading="lazy" decoding="async" width="500" height="500">' +
             '<span class="product-tag">' + tag + '</span><button class="fc-wishlist-heart" type="button" data-wishlist-id="' + id + '" aria-label="Save ' + name + ' to wishlist" aria-pressed="false">♡</button></div>' +
             '<div class="product-info"><h3>' + name + '</h3><p>' + category + ' · ' + unit + '</p>' +
             '<div class="product-bottom"><span class="product-price">' + formatPrice(product.price) + '</span>' +
