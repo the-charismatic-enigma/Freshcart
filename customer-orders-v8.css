@@ -26,3 +26,64 @@ main.fc-orders-mode>section:not(#fc-customer-orders-v8){display:none!important}m
 @media print{body *{visibility:hidden!important}.fc-orders-dialog,.fc-orders-dialog *{visibility:visible!important}.fc-orders-dialog{position:absolute;inset:0;width:100%;max-height:none;box-shadow:none}}
 /* Confirmation feedback stays inside the FreshCart customer storefront. */
 .fc-orders-confirmation{margin:0 0 22px;padding:16px 20px;border:1px solid #cfe0c8;border-radius:10px;background:#f0f5ec;color:var(--green-dark);font:600 13px/1.6 "DM Sans",sans-serif}
+
+
+/* Order progress: horizontal milestones on desktop, vertical timeline on phones. */
+@media(min-width:521px){
+  .fc-order-timeline{
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    align-items:start;
+    gap:8px;
+    padding:14px 2px 0;
+  }
+  .fc-order-step{
+    display:flex;
+    min-width:0;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+  }
+  .fc-order-step:not(:last-child):after{
+    left:calc(50% + 17px);
+    right:calc(-50% + 17px);
+    top:13px;
+    height:2px;
+    width:auto;
+    bottom:auto;
+  }
+  .fc-order-dot{
+    flex:0 0 28px;
+    width:28px;
+    height:28px;
+    margin:0 auto 9px;
+  }
+  .fc-order-step>div{width:100%}
+  .fc-order-step strong{font-size:10px;line-height:1.35;min-height:2.7em}
+  .fc-order-step small{font-size:8px;line-height:1.35}
+}
+@media(max-width:520px){
+  .fc-order-timeline{
+    grid-template-columns:minmax(0,1fr);
+    gap:0;
+    padding:12px 0 0;
+  }
+  .fc-order-step{
+    display:grid;
+    grid-template-columns:28px minmax(0,1fr);
+    align-items:start;
+    gap:11px;
+    padding:0 0 16px;
+    text-align:left;
+  }
+  .fc-order-step:not(:last-child):after{
+    left:13px;
+    right:auto;
+    top:29px;
+    bottom:-1px;
+    width:2px;
+    height:auto;
+  }
+  .fc-order-dot{width:28px;height:28px;margin:0}
+  .fc-order-step strong{font-size:11px;line-height:1.4;min-height:0}
+  .fc-order-step small{font-size:9px;margin-top:3px}
+}
