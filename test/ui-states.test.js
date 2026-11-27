@@ -46,7 +46,7 @@ test("checkout handles malformed saved cart data and exposes loading, empty and 
 
 test("ORBIT retains loading skeleton, empty states and retry action for order-history errors", () => {
     assert.match(orbit, /S\.orders = \{ state: "loading" \}/);
-    assert.match(orbit, /classList\.add\("ob-skeleton"\)/);
+    assert.match(orbit, /el\("div", "ob-skeleton"\)/);
     assert.match(orbit, /No orders yet/);
     assert.match(orbit, /Could not load your orders/);
     assert.match(orbit, /label: "Try again", fn: loadOrders/);
