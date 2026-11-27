@@ -663,7 +663,9 @@ document.querySelector(".category-grid")?.addEventListener("click", event => {
 
 installV2Styles();
 installToolbar();
-displayProducts();
+// The live catalogue loader renders once the API responds. If it fails, its
+// bundled fallback path renders the starter products instead of rendering
+// those products here and immediately replacing them with the live catalogue.
 updateCart();
 
 console.log("FreshCart V2 initialized successfully.");
