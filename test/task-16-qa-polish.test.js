@@ -26,10 +26,14 @@ test("homepage declares the custom SVG favicon", () => {
 test("Task 16 fixes the specific Lighthouse contrast failures", () => {
   const css = read("qa-polish-v16.css");
   assert.ok(css.includes("--muted: #59665b"));
-  assert.ok(css.includes(".eyebrow { color: #526a48"));
+  assert.ok(css.includes(".categories-section .eyebrow"));
+  assert.ok(css.includes(".story-content .eyebrow"));
+  assert.ok(css.includes(".story-content p { color: #59665b"));
+  assert.ok(!css.includes("\n.eyebrow { color: #526a48"), "hero eyebrow must retain its light-on-dark treatment");
   assert.ok(css.includes(".navbar .logo-green { color: #526a48"));
   assert.ok(css.includes(".footer .logo-green { color: #d6e6d2"));
   assert.ok(contrastRatio("#59665b", "#faf9f4") >= 4.5, "muted body copy must meet WCAG AA");
-  assert.ok(contrastRatio("#526a48", "#faf9f4") >= 4.5, "eyebrow and light-section accents must meet WCAG AA");
+  assert.ok(contrastRatio("#526a48", "#faf9f4") >= 4.5, "light-section eyebrow labels must meet WCAG AA");
+  assert.ok(contrastRatio("#59665b", "#fbf9f1") >= 4.5, "story copy must meet WCAG AA");
   assert.ok(contrastRatio("#d6e6d2", "#103624") >= 4.5, "footer wordmark must meet WCAG AA");
 });
