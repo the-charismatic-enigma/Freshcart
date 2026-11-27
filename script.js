@@ -27,6 +27,29 @@ const formatPrice = amount =>
         maximumFractionDigits: 0
     }).format(amount);
 
+// Treat database-backed catalogue text as untrusted whenever it enters HTML.
+function fcEscapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+function fcSafeImageUrl(value) {
+    const raw = String(value ?? "").trim();
+    if (!raw) return "";
+    try {
+        const url = new URL(raw, window.location.origin);
+        if (url.protocol !== "https:" && url.origin !== window.location.origin) return "";
+        return fcEscapeHtml(url.href);
+    } catch {
+        return "";
+    }
+}
+
 function loadSavedCart() {
     try {
         const saved = JSON.parse(localStorage.getItem("freshcartCart") || "[]");
@@ -408,19 +431,26 @@ function displayProducts() {
             '<p>Try adjusting your search or filters.</p><button class="fc-category" id="fc-reset-search" type="button">Clear all filters</button></div>';
         return;
     }
-    productGrid.innerHTML = filtered.map(product =>
-        '<article class="product-card" data-product-detail="' + product.id + '">' +
-            '<div class="product-image"><img src="' + product.image + '" alt="' + product.name + '" loading="lazy" decoding="async" width="500" height="500">' +
-            '<span class="product-tag">' + product.tag + '</span><button class="fc-wishlist-heart" type="button" data-wishlist-id="' + product.id + '" aria-label="Save ' + product.name + ' to wishlist" aria-pressed="false">♡</button></div>' +
-            '<div class="product-info"><h3>' + product.name + '</h3><p>' + product.category + ' · ' + product.unit + '</p>' +
+    productGrid.innerHTML = filtered.map(product => {
+        const id = Number(product.id);
+        const name = fcEscapeHtml(product.name);
+        const category = fcEscapeHtml(product.category);
+        const unit = fcEscapeHtml(product.unit);
+        const tag = fcEscapeHtml(product.tag || "FRESH PICK");
+        const image = fcSafeImageUrl(product.image);
+        const stock = Number(product.stock == null ? 100 : product.stock);
+        const stockColor = stock <= 0 ? "#b42318" : stock <= 5 ? "#b54708" : "#26734d";
+        const stockLabel = stock <= 0 ? "Out of stock" : stock <= 5 ? "Only " + stock + " left" : "In stock";
+        return '<article class="product-card" data-product-detail="' + id + '">' +
+            '<div class="product-image"><img src="' + image + '" alt="' + name + '" loading="lazy" decoding="async" width="500" height="500">' +
+            '<span class="product-tag">' + tag + '</span><button class="fc-wishlist-heart" type="button" data-wishlist-id="' + id + '" aria-label="Save ' + name + ' to wishlist" aria-pressed="false">♡</button></div>' +
+            '<div class="product-info"><h3>' + name + '</h3><p>' + category + ' · ' + unit + '</p>' +
             '<div class="product-bottom"><span class="product-price">' + formatPrice(product.price) + '</span>' +
-            '<span class="fc-stock-badge" style="display:inline-block;font-size:11px;font-weight:600;margin-top:6px;color:' +
-            (Number(product.stock == null ? 100 : product.stock) <= 0 ? "#b42318" : Number(product.stock) <= 5 ? "#b54708" : "#26734d") + '">' +
-            (Number(product.stock == null ? 100 : product.stock) <= 0 ? "Out of stock" : Number(product.stock) <= 5 ? "Only " + Number(product.stock) + " left" : "In stock") + '</span>' +
-            '<button class="add-button" data-product-id="' + product.id + '" ' +
-            (Number(product.stock == null ? 100 : product.stock) <= 0 ? "disabled" : "") + '>' +
-            (Number(product.stock == null ? 100 : product.stock) <= 0 ? "Out of stock" : "+ Add") + '</button></div></div></article>'
-    ).join("");
+            '<span class="fc-stock-badge" style="display:inline-block;font-size:11px;font-weight:600;margin-top:6px;color:' + stockColor + '">' +
+            stockLabel + '</span><button class="add-button" data-product-id="' + id + '" ' +
+            (stock <= 0 ? "disabled" : "") + '>' + (stock <= 0 ? "Out of stock" : "+ Add") +
+            '</button></div></div></article>';
+    }).join("");
 }
 
 function addToCart(id) {    const product = products.find(p => p.id === id);    if (!product) return;    const stock = Number(product.stock);    if (!Number.isSafeInteger(stock) || stock <= 0) {        showToast(product.name + ' is currently out of stock');        return;    }    const existing = cart.find(item => item.id === id);    if (existing) {        if (existing.quantity >= stock) {            showToast('Only ' + stock + ' available for ' + product.name);            return;        }        existing.quantity++;    } else {        cart.push({...product, quantity: 1});    }    updateCart();    showToast(product.name + ' added to your bag');}function changeQuantity(id, amount) {    const item = cart.find(p => p.id === id);    if (!item) return;    if (amount > 0) {        const product = products.find(p => p.id === id);        if (!product) return;        const stock = Number(product.stock);        if (!Number.isSafeInteger(stock) || item.quantity >= stock) {            showToast('Only ' + stock + ' available for ' + product.name);            return;        }    }    item.quantity += amount;    if (item.quantity <= 0) {        cart = cart.filter(p => p.id !== id);    }    updateCart();}
@@ -443,21 +473,29 @@ function updateCart() {
         return;
     }
 
-    cartItems.innerHTML = cart.map(item => `
-        <div class="cart-item">
-            <img src="${item.image}" alt="${item.name}" width="65" height="65" loading="lazy" decoding="async">
-            <div class="cart-item-info">
-                <strong>${item.name}</strong>
-                <small>${formatPrice(item.price)} · ${item.unit}</small>
-                <div class="quantity-controls">
-                    <button data-action="minus" data-id="${item.id}" aria-label="Decrease quantity">−</button>
-                    <span>${item.quantity}</span>
-                    <button data-action="plus" data-id="${item.id}" aria-label="Increase quantity">+</button>
+    cartItems.innerHTML = cart.map(item => {
+        const id = Number(item.id);
+        const name = fcEscapeHtml(item.name);
+        const unit = fcEscapeHtml(item.unit);
+        const image = fcSafeImageUrl(item.image);
+        const quantity = Math.max(1, Math.floor(Number(item.quantity) || 1));
+        const price = Number(item.price) || 0;
+        return `
+            <div class="cart-item">
+                <img src="${image}" alt="${name}" width="65" height="65" loading="lazy" decoding="async">
+                <div class="cart-item-info">
+                    <strong>${name}</strong>
+                    <small>${formatPrice(price)} · ${unit}</small>
+                    <div class="quantity-controls">
+                        <button data-action="minus" data-id="${id}" aria-label="Decrease quantity">−</button>
+                        <span>${quantity}</span>
+                        <button data-action="plus" data-id="${id}" aria-label="Increase quantity">+</button>
+                    </div>
                 </div>
+                <strong>${formatPrice(price * quantity)}</strong>
             </div>
-            <strong>${formatPrice(item.price * item.quantity)}</strong>
-        </div>
-    `).join("");
+        `;
+    }).join("");
 }
 
 productGrid.addEventListener("click", event => {
@@ -932,7 +970,74 @@ function fcV3CreateModals() {
     `);
 }
 
-function fcV3OpenProduct(id){const product=products.find(item=>item.id===Number(id));if(!product)return;const stock=Math.max(0,Number(product.stock)||0);const inCart=cart.find(item=>item.id===product.id);const remaining=Math.max(0,stock-(inCart?inCart.quantity:0));fcV3DetailQuantity=remaining>0?1:0;const content=document.getElementById('fc-product-modal-content');const description=product.description||fcV3Descriptions[product.id]||('Fresh '+product.category.toLowerCase()+' selected for your everyday kitchen.');const stockLabel=stock<=0?'Out of stock':remaining<=0?'Available stock already in your cart':stock<=5?'Only '+stock+' left':'In stock';content.innerHTML=`<div class='fc-v3-product-layout'><img class='fc-v3-product-image' src='${product.image}' alt='${product.name}' width='640' height='480' loading='lazy' decoding='async'><div><span class='fc-v3-category'>${product.category}</span><h2>${product.name}</h2><p class='fc-v3-description'>${description}</p><span class='fc-v3-demo-label'>${product.tag||'FRESH PICK'}</span><div class='fc-v3-price'>${formatPrice(product.price)} <small style='font-size:13px;font-weight:400'>/ ${product.unit}</small></div><p style='margin:12px 0;color:${remaining<=0?'#b42318':stock<=5?'#b54708':'#26734d'};font-size:13px;font-weight:700'>${stockLabel}</p><div class='fc-v3-quantity'><button type='button' id='fc-v3-minus' ${remaining<=0?'disabled':''}>−</button><strong id='fc-v3-quantity-value'>${fcV3DetailQuantity}</strong><button type='button' id='fc-v3-plus' ${remaining<=1?'disabled':''}>+</button></div><button class='fc-v3-primary' id='fc-v3-add' ${remaining<=0?'disabled':''}>${remaining<=0?'Unavailable':'Add to bag'}</button><button class='fc-v3-primary' style='margin-top:9px;background:#edf3eb;color:#315e3b' id='fc-v3-favourite'>${fcV3Wishlist.includes(product.id)?'♥ Saved to wishlist':'♡ Add to wishlist'}</button></div></div>`;document.getElementById('fc-product-modal').classList.add('active');const quantityValue=document.getElementById('fc-v3-quantity-value'),minus=document.getElementById('fc-v3-minus'),plus=document.getElementById('fc-v3-plus'),add=document.getElementById('fc-v3-add');minus.addEventListener('click',()=>{fcV3DetailQuantity=Math.max(1,fcV3DetailQuantity-1);quantityValue.textContent=fcV3DetailQuantity;plus.disabled=fcV3DetailQuantity>=remaining;});plus.addEventListener('click',()=>{fcV3DetailQuantity=Math.min(remaining,fcV3DetailQuantity+1);quantityValue.textContent=fcV3DetailQuantity;plus.disabled=fcV3DetailQuantity>=remaining;minus.disabled=fcV3DetailQuantity<=1;});add.addEventListener('click',()=>{for(let i=0;i<fcV3DetailQuantity;i++)addToCart(product.id);document.getElementById('fc-product-modal').classList.remove('active');});document.getElementById('fc-v3-favourite').addEventListener('click',()=>{fcV3ToggleWishlist(product.id);document.getElementById('fc-v3-favourite').textContent=fcV3Wishlist.includes(product.id)?'♥ Saved to wishlist':'♡ Add to wishlist';});}
+function fcV3OpenProduct(id) {
+    const product = products.find(item => item.id === Number(id));
+    if (!product) return;
+
+    const stock = Math.max(0, Number(product.stock) || 0);
+    const inCart = cart.find(item => item.id === product.id);
+    const remaining = Math.max(0, stock - (inCart ? inCart.quantity : 0));
+    fcV3DetailQuantity = remaining > 0 ? 1 : 0;
+
+    const content = document.getElementById("fc-product-modal-content");
+    const categoryText = String(product.category || "Fresh produce");
+    const description = product.description || fcV3Descriptions[product.id] ||
+        ("Fresh " + categoryText.toLowerCase() + " selected for your everyday kitchen.");
+    const stockLabel = stock <= 0 ? "Out of stock" :
+        remaining <= 0 ? "Available stock already in your cart" :
+        stock <= 5 ? "Only " + stock + " left" : "In stock";
+
+    content.innerHTML = `
+        <div class="fc-v3-product-layout">
+            <img class="fc-v3-product-image" src="${fcSafeImageUrl(product.image)}"
+                alt="${fcEscapeHtml(product.name)}" width="640" height="480" loading="lazy" decoding="async">
+            <div>
+                <span class="fc-v3-category">${fcEscapeHtml(categoryText)}</span>
+                <h2>${fcEscapeHtml(product.name)}</h2>
+                <p class="fc-v3-description">${fcEscapeHtml(description)}</p>
+                <span class="fc-v3-demo-label">${fcEscapeHtml(product.tag || "FRESH PICK")}</span>
+                <div class="fc-v3-price">${formatPrice(product.price)}
+                    <small style="font-size:13px;font-weight:400">/ ${fcEscapeHtml(product.unit)}</small>
+                </div>
+                <p style="margin:12px 0;color:${remaining <= 0 ? "#b42318" : stock <= 5 ? "#b54708" : "#26734d"};font-size:13px;font-weight:700">${stockLabel}</p>
+                <div class="fc-v3-quantity">
+                    <button type="button" id="fc-v3-minus" ${remaining <= 0 ? "disabled" : ""}>−</button>
+                    <strong id="fc-v3-quantity-value">${fcV3DetailQuantity}</strong>
+                    <button type="button" id="fc-v3-plus" ${remaining <= 1 ? "disabled" : ""}>+</button>
+                </div>
+                <button class="fc-v3-primary" id="fc-v3-add" ${remaining <= 0 ? "disabled" : ""}>${remaining <= 0 ? "Unavailable" : "Add to bag"}</button>
+                <button class="fc-v3-primary" style="margin-top:9px;background:#edf3eb;color:#315e3b" id="fc-v3-favourite">${fcV3Wishlist.includes(product.id) ? "♥ Saved to wishlist" : "♡ Add to wishlist"}</button>
+            </div>
+        </div>`;
+
+    document.getElementById("fc-product-modal").classList.add("active");
+    const quantityValue = document.getElementById("fc-v3-quantity-value");
+    const minus = document.getElementById("fc-v3-minus");
+    const plus = document.getElementById("fc-v3-plus");
+    const add = document.getElementById("fc-v3-add");
+
+    minus.addEventListener("click", () => {
+        fcV3DetailQuantity = Math.max(1, fcV3DetailQuantity - 1);
+        quantityValue.textContent = fcV3DetailQuantity;
+        plus.disabled = fcV3DetailQuantity >= remaining;
+        minus.disabled = fcV3DetailQuantity <= 1;
+    });
+    plus.addEventListener("click", () => {
+        fcV3DetailQuantity = Math.min(remaining, fcV3DetailQuantity + 1);
+        quantityValue.textContent = fcV3DetailQuantity;
+        plus.disabled = fcV3DetailQuantity >= remaining;
+        minus.disabled = fcV3DetailQuantity <= 1;
+    });
+    add.addEventListener("click", () => {
+        for (let i = 0; i < fcV3DetailQuantity; i++) addToCart(product.id);
+        document.getElementById("fc-product-modal").classList.remove("active");
+    });
+    document.getElementById("fc-v3-favourite").addEventListener("click", () => {
+        fcV3ToggleWishlist(product.id);
+        document.getElementById("fc-v3-favourite").textContent =
+            fcV3Wishlist.includes(product.id) ? "♥ Saved to wishlist" : "♡ Add to wishlist";
+    });
+}
 function fcV3RenderWishlist() {
     const list = document.querySelector("#fc-v3-wishlist-list");
     if (!list) return;
@@ -951,12 +1056,12 @@ function fcV3RenderWishlist() {
 
     list.innerHTML = saved.map(product => `
         <div class="fc-v3-wishlist-item">
-            <img src="${product.image}" alt="${product.name}" width="500" height="500" loading="lazy" decoding="async">
+            <img src="${fcSafeImageUrl(product.image)}" alt="${fcEscapeHtml(product.name)}" width="500" height="500" loading="lazy" decoding="async">
             <div class="fc-v3-wishlist-info">
-                <strong>${product.name}</strong>
-                <small>${formatPrice(product.price)} · ${product.unit}</small>
+                <strong>${fcEscapeHtml(product.name)}</strong>
+                <small>${formatPrice(product.price)} · ${fcEscapeHtml(product.unit)}</small>
             </div>
-            <button class="fc-v3-remove" data-wishlist-remove="${product.id}">Remove</button>
+            <button class="fc-v3-remove" data-wishlist-remove="${Number(product.id)}">Remove</button>
         </div>
     `).join("");
 }
