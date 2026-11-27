@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://freshcart-web-xth9.onrender.com/sitemap.xml

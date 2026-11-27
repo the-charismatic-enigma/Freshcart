@@ -40,7 +40,9 @@ const MIME = {
     ".jpeg": "image/jpeg",
     ".svg": "image/svg+xml",
     ".webp": "image/webp",
-    ".ico": "image/x-icon"
+    ".ico": "image/x-icon",
+    ".txt": "text/plain; charset=utf-8",
+    ".xml": "application/xml; charset=utf-8"
 };
 
 function json(res, status, data) {
@@ -889,11 +891,21 @@ function serveStatic(req, res, pathname) {
         return json(res, 403, { error: "File type not permitted." });
     }
 
+    const requestUrl = new URL(req.url || pathname, "http://freshcart.local");
+    const cacheControl = extension === ".html"
+        ? "no-cache"
+        : requestUrl.searchParams.has("v")
+            ? "public, max-age=31536000, immutable"
+            : "public, max-age=3600";
+    const noIndexPages = new Set(["checkout.html", "order-confirmation.html", "orders.html"]);
+
     res.writeHead(200, {
         "Content-Type": MIME[extension],
+        "Cache-Control": cacheControl,
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "strict-origin-when-cross-origin",
-        "X-Frame-Options": "SAMEORIGIN"
+        "X-Frame-Options": "SAMEORIGIN",
+        ...(noIndexPages.has(relative) ? { "X-Robots-Tag": "noindex, nofollow" } : {})
     });
 
     if (req.method === "HEAD") return res.end();
