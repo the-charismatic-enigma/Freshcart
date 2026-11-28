@@ -1311,3 +1311,9 @@ main.fc-orders-mode > #fc-customer-orders-v7 {
 #cart-overlay.active ~ .ob-fab {
     display: none !important;
 }
+
+/* Keep the customer search results clear of floating planner launchers. */
+body.fc-product-search-active #fc-p3-fab,
+body.fc-product-search-active #fc-orbit-fab {
+    display: none !important;
+}

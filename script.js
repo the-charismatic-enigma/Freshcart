@@ -395,7 +395,7 @@ function installToolbar() {
         '<button type="button" class="fc-category ' + (category === "All" ? "active" : "") +
         '" data-category="' + category + '" aria-pressed="' + String(category === "All") + '">' + category + '</button>'
     ).join("");
-    $("#fc-search").addEventListener("input", event => { searchTerm = event.target.value.trim().toLowerCase(); displayProducts(); });
+    $("#fc-search").addEventListener("input", event => { searchTerm = event.target.value.trim().toLowerCase(); document.body.classList.toggle("fc-product-search-active", Boolean(searchTerm)); displayProducts(); });
     $("#fc-sort").addEventListener("change", event => { sortMode = event.target.value; displayProducts(); });
     $("#fc-min-price").addEventListener("input", event => { minPrice = event.target.value; displayProducts(); });
     $("#fc-max-price").addEventListener("input", event => { maxPrice = event.target.value; displayProducts(); });
@@ -415,7 +415,7 @@ function installToolbar() {
 }
 
 function resetProductFilters() {
-    activeCategory = "All"; searchTerm = ""; sortMode = "featured";
+    activeCategory = "All"; searchTerm = ""; document.body.classList.remove("fc-product-search-active"); sortMode = "featured";
     minPrice = ""; maxPrice = ""; stockFilter = "all"; tagFilter = "all";
     if ($("#fc-search")) $("#fc-search").value = "";
     if ($("#fc-sort")) $("#fc-sort").value = "featured";
@@ -649,6 +649,7 @@ document.querySelector(".category-grid")?.addEventListener("click", event => {
     event.preventDefault();
     activeCategory = card.dataset.categoryCollection;
     searchTerm = "";
+    document.body.classList.remove("fc-product-search-active");
 
     const searchInput = $("#fc-search");
     if (searchInput) searchInput.value = "";
