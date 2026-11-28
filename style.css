@@ -1305,3 +1305,9 @@ main.fc-orders-mode > #fc-customer-orders-v7 {
 }
 
 /* END FRESHCART_CUSTOMER_ORDERS_V7 */
+
+/* Keep planner launchers out of the shopping bag so checkout remains unobstructed. */
+#cart-overlay.active ~ #fc-p3-fab,
+#cart-overlay.active ~ .ob-fab {
+    display: none !important;
+}
