@@ -9,6 +9,7 @@ const orders = read("customer-orders-v8.js");
 const checkout = read("checkout.js");
 const orbit = read("orbit-v10.js");
 const styles = read("ui-states-v15.css");
+const storefrontStyles = read("style.css");
 
 test("catalogue has an explicit loading state, empty state, fallback warning and retryable failure", () => {
     assert.match(storefront, /setCatalogueStatus\("loading", "Loading the latest FreshCart catalogue/);
@@ -57,4 +58,11 @@ test("Task 14 state styling includes accessible retry, warning, error and narrow
     assert.match(styles, /#fc-orders-message\[data-state="error"\]/);
     assert.match(styles, /\.fc-checkout-catalogue-status\[data-state="warning"\]/);
     assert.match(styles, /@media\(max-width:520px\)/);
+});
+
+
+test("Fresh Plan and ORBIT launchers stay hidden while the shopping bag is open", () => {
+    assert.match(storefrontStyles, /#cart-overlay\\.active\\s*~\\s*#fc-p3-fab/);
+    assert.match(storefrontStyles, /#cart-overlay\\.active\\s*~\\s*\\.ob-fab/);
+    assert.match(storefrontStyles, /display:\\s*none\\s*!important/);
 });
