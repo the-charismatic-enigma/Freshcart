@@ -569,6 +569,7 @@ productGrid.addEventListener("click", event => {
 
 function closeCartDrawer(restoreFocus = true) {
     cartOverlay.classList.remove("active");
+    document.body.classList.remove("fc-cart-open");
     cartOverlay.setAttribute("aria-hidden", "true");
     cartButton.setAttribute("aria-expanded", "false");
     if (restoreFocus) cartButton.focus();
@@ -576,6 +577,7 @@ function closeCartDrawer(restoreFocus = true) {
 
 cartButton.addEventListener("click", () => {
     cartOverlay.classList.add("active");
+    document.body.classList.add("fc-cart-open");
     cartOverlay.setAttribute("aria-hidden", "false");
     cartButton.setAttribute("aria-expanded", "true");
     closeCart.focus();

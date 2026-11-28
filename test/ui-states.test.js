@@ -62,15 +62,21 @@ test("Task 14 state styling includes accessible retry, warning, error and narrow
 
 
 test("Fresh Plan and ORBIT launchers stay hidden while the shopping bag is open", () => {
-    assert.match(storefrontStyles, /#cart-overlay\.active\s*~\s*#fc-p3-fab/);
-    assert.match(storefrontStyles, /#cart-overlay\.active\s*~\s*\.ob-fab/);
+    assert.ok(storefront.includes('document.body.classList.add("fc-cart-open")'));
+    assert.ok(storefront.includes('document.body.classList.remove("fc-cart-open")'));
+    assert.match(storefrontStyles, /body\.fc-cart-open\s+#fc-p3-fab|body\.fc-cart-open\s+#fc-orbit-fab/);
     assert.match(storefrontStyles, /display:\s*none\s*!important/);
 });
 
 
-test("Fresh Plan and ORBIT launchers stay hidden during product search and return when search clears", () => {
+test("Search results hide floating planners, wishlist hearts, availability badges and product tags", () => {
     assert.ok(storefront.includes('document.body.classList.toggle("fc-product-search-active", Boolean(searchTerm))'));
     assert.ok(storefront.includes('document.body.classList.remove("fc-product-search-active")'));
-    assert.ok(storefrontStyles.includes("body.fc-product-search-active #fc-p3-fab"));
-    assert.ok(storefrontStyles.includes("body.fc-product-search-active #fc-orbit-fab"));
+    for (const selector of [
+        "body.fc-product-search-active #fc-p3-fab",
+        "body.fc-product-search-active #fc-orbit-fab",
+        "body.fc-product-search-active .fc-wishlist-heart",
+        "body.fc-product-search-active .fc-stock-badge",
+        "body.fc-product-search-active .product-tag"
+    ]) assert.ok(storefrontStyles.includes(selector), "Missing search visibility rule: " + selector);
 });

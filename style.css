@@ -1306,14 +1306,17 @@ main.fc-orders-mode > #fc-customer-orders-v7 {
 
 /* END FRESHCART_CUSTOMER_ORDERS_V7 */
 
-/* Keep planner launchers out of the shopping bag so checkout remains unobstructed. */
-#cart-overlay.active ~ #fc-p3-fab,
-#cart-overlay.active ~ .ob-fab {
+/* Hide planner launchers whenever the shopping bag is open. */
+body.fc-cart-open #fc-p3-fab,
+body.fc-cart-open #fc-orbit-fab {
     display: none !important;
 }
 
-/* Keep the customer search results clear of floating planner launchers. */
+/* Keep product search results clean: no floating tools, wishlist, stock badges or product tags. */
 body.fc-product-search-active #fc-p3-fab,
-body.fc-product-search-active #fc-orbit-fab {
+body.fc-product-search-active #fc-orbit-fab,
+body.fc-product-search-active .fc-wishlist-heart,
+body.fc-product-search-active .fc-stock-badge,
+body.fc-product-search-active .product-tag {
     display: none !important;
 }
