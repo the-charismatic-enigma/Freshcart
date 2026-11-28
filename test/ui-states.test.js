@@ -62,7 +62,7 @@ test("Task 14 state styling includes accessible retry, warning, error and narrow
 
 
 test("Fresh Plan and ORBIT launchers stay hidden while the shopping bag is open", () => {
-    assert.match(storefrontStyles, /#cart-overlay\\.active\\s*~\\s*#fc-p3-fab/);
-    assert.match(storefrontStyles, /#cart-overlay\\.active\\s*~\\s*\\.ob-fab/);
-    assert.match(storefrontStyles, /display:\\s*none\\s*!important/);
+    assert.match(storefrontStyles, /#cart-overlay\.active\s*~\s*#fc-p3-fab/);
+    assert.match(storefrontStyles, /#cart-overlay\.active\s*~\s*\.ob-fab/);
+    assert.match(storefrontStyles, /display:\s*none\s*!important/);
 });
