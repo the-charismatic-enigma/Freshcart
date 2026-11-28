@@ -66,3 +66,11 @@ test("Fresh Plan and ORBIT launchers stay hidden while the shopping bag is open"
     assert.match(storefrontStyles, /#cart-overlay\.active\s*~\s*\.ob-fab/);
     assert.match(storefrontStyles, /display:\s*none\s*!important/);
 });
+
+
+test("Fresh Plan and ORBIT launchers stay hidden while a product search is active and return when cleared", () => {
+    assert.match(storefront, /updatePlannerLaunchersForSearch\(\)/);
+    assert.match(storefront, /classList\.toggle\("fc-search-active", Boolean\(searchTerm\)\)/);
+    assert.match(storefrontStyles, /html\.fc-search-active #fc-p3-fab/);
+    assert.match(storefrontStyles, /html\.fc-search-active \.ob-fab/);
+});
