@@ -1333,6 +1333,27 @@ fcV41LoadProducts();
             cursor: pointer;
             padding: 10px;
         }
+        .fc-password-toggle {
+            justify-self: start;
+            padding: 2px 0 4px;
+            min-height: 36px;
+        }
+        .fc-auth-password-hint {
+            margin: -5px 0 2px;
+            color: #68766b;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+        .fc-auth-form input:focus-visible,
+        .fc-auth-switch:focus-visible,
+        .fc-auth-close:focus-visible,
+        .fc-auth-submit:focus-visible {
+            outline: 3px solid rgba(108,153,93,.45);
+            outline-offset: 2px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .fc-auth-card { animation: none; }
+        }
         .fc-auth-message {
             min-height: 18px;
             color: #a33c32;
@@ -1406,9 +1427,13 @@ fcV41LoadProducts();
                             maxlength="160" autocomplete="email" required>
                     </label>
                     <label>Password
-                        <input name="password" type="password"
+                        <input name="password" id="fc-login-password" type="password"
                             autocomplete="current-password" required>
                     </label>
+                    <button class="fc-auth-switch fc-password-toggle" type="button"
+                        data-password-target="fc-login-password" aria-pressed="false">
+                        Show password
+                    </button>
                     <div class="fc-auth-message" id="fc-login-message"
                         role="status"></div>
                     <button class="fc-auth-submit" type="submit">
@@ -1432,10 +1457,27 @@ fcV41LoadProducts();
                             maxlength="160" autocomplete="email" required>
                     </label>
                     <label>Password
-                        <input name="password" type="password"
+                        <input name="password" id="fc-register-password" type="password"
                             minlength="10" maxlength="128"
                             autocomplete="new-password" required>
                     </label>
+                    <button class="fc-auth-switch fc-password-toggle" type="button"
+                        data-password-target="fc-register-password" aria-pressed="false">
+                        Show password
+                    </button>
+                    <label>Confirm password
+                        <input name="passwordConfirm" id="fc-register-password-confirm"
+                            type="password" minlength="10" maxlength="128"
+                            autocomplete="new-password" required>
+                    </label>
+                    <button class="fc-auth-switch fc-password-toggle" type="button"
+                        data-password-target="fc-register-password-confirm" aria-pressed="false">
+                        Show confirmation
+                    </button>
+                    <p class="fc-auth-password-hint" id="fc-password-hint"
+                        role="status" aria-live="polite">
+                        Use a memorable passphrase of at least 10 characters.
+                    </p>
                     <div class="fc-auth-message" id="fc-register-message"
                         role="status"></div>
                     <button class="fc-auth-submit" type="submit">
@@ -1614,6 +1656,7 @@ fcV41LoadProducts();
 
         const submit = loginForm.querySelector(".fc-auth-submit");
         const data = Object.fromEntries(new FormData(loginForm).entries());
+        data.email = String(data.email || "").trim().toLowerCase();
 
         submit.disabled = true;
         submit.textContent = "Signing in...";
@@ -1641,6 +1684,15 @@ fcV41LoadProducts();
 
         const submit = registerForm.querySelector(".fc-auth-submit");
         const data = Object.fromEntries(new FormData(registerForm).entries());
+        data.name = String(data.name || "").trim();
+        data.email = String(data.email || "").trim().toLowerCase();
+
+        if (data.password !== data.passwordConfirm) {
+            setMessage("fc-register-message", "The passwords do not match.");
+            registerForm.elements.passwordConfirm.focus();
+            return;
+        }
+        delete data.passwordConfirm;
 
         submit.disabled = true;
         submit.textContent = "Creating account...";
@@ -1658,6 +1710,34 @@ fcV41LoadProducts();
         } finally {
             submit.disabled = false;
             submit.textContent = "Create account";
+        }
+    });
+
+    // Accessible password visibility controls and live confirmation feedback.
+    overlay.querySelectorAll("[data-password-target]").forEach(toggle => {
+        toggle.addEventListener("click", () => {
+            const field = document.getElementById(toggle.dataset.passwordTarget);
+            if (!field) return;
+            const reveal = field.type === "password";
+            field.type = reveal ? "text" : "password";
+            toggle.textContent = reveal
+                ? (field.id === "fc-register-password-confirm" ? "Hide confirmation" : "Hide password")
+                : (field.id === "fc-register-password-confirm" ? "Show confirmation" : "Show password");
+            toggle.setAttribute("aria-pressed", String(reveal));
+        });
+    });
+
+    registerForm.addEventListener("input", () => {
+        const password = registerForm.elements.password.value;
+        const hint = document.getElementById("fc-password-hint");
+        if (!password) {
+            hint.textContent = "Use a memorable passphrase of at least 10 characters.";
+        } else if (password.length < 10) {
+            hint.textContent = "Add " + (10 - password.length) + " more character(s) to meet the minimum length.";
+        } else if (/^(.)\\1+$/.test(password)) {
+            hint.textContent = "Choose a less predictable passphrase.";
+        } else {
+            hint.textContent = "Password length looks good. Avoid reusing a password from another account.";
         }
     });
 
