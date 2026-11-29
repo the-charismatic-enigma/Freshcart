@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#123d2b">
+    <meta name="theme-color" content="#0b2b1f">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <title>FreshCart Demo | Fresh Produce Storefront</title>
     <meta name="description" content="Explore FreshCart, a customer-facing grocery storefront demo by CE Technologies, with a sample fruit and vegetable catalogue, shopping cart and simulated order tracking.">
@@ -52,6 +52,7 @@
   <link rel="stylesheet" href="ce-technologies-brand-mark-v1.css?v=20261127-phase1">
   <link rel="stylesheet" href="freshcart-app-shell-v1.css?v=20261129-nav2">
   <link rel="stylesheet" href="freshcart-mobile-header-v1.css?v=20261129-header2">
+  <link rel="stylesheet" href="task18-professional-branding-v2.css?v=20261129-peak1">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml">
 </head>
@@ -61,14 +62,21 @@
 
     <!-- Announcement -->
     <div class="announcement">
-        <p>🌿 Freshness you can taste. Quality you can trust.</p>
+        <p>🌿 Fresh choices. Beautifully simple.</p>
     </div>
 
     <!-- Navigation -->
     <header class="navbar">
-        <a href="#" class="logo">
-            <span class="logo-icon">✳</span>
-            <span>fresh<span class="logo-green">cart.</span></span>
+        <a href="#home" class="logo" aria-label="FreshCart by CE Technologies home">
+            <span class="logo-icon" aria-hidden="true">
+                <svg viewBox="0 0 64 64" focusable="false">
+                    <path d="M32 47V29" fill="none" stroke="#f4c879" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M32 32C19 32 15 23 15 15c10 0 17 5 17 17Z" fill="#f4c879"/>
+                    <path d="M32 27c0-10 7-16 17-16 0 10-5 17-17 17Z" fill="#d7bd8a"/>
+                    <path d="M23 48h18" fill="none" stroke="#f4c879" stroke-width="4" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <span>Fresh<span class="logo-green">Cart</span></span>
         </a>
 
         <nav class="nav-links" id="primary-navigation" aria-label="Primary navigation">
@@ -315,9 +323,16 @@
     <!-- Footer -->
     <footer class="footer">
         <div class="footer-top">
-            <a href="#" class="logo footer-logo">
-                <span class="logo-icon">✳</span>
-                <span>fresh<span class="logo-green">cart.</span></span>
+            <a href="#home" class="logo footer-logo" aria-label="FreshCart by CE Technologies home">
+                <span class="logo-icon" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" focusable="false">
+                        <path d="M32 47V29" fill="none" stroke="#f4c879" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M32 32C19 32 15 23 15 15c10 0 17 5 17 17Z" fill="#f4c879"/>
+                        <path d="M32 27c0-10 7-16 17-16 0 10-5 17-17 17Z" fill="#d7bd8a"/>
+                        <path d="M23 48h18" fill="none" stroke="#f4c879" stroke-width="4" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <span>Fresh<span class="logo-green">Cart</span></span>
             </a>
             <p>Freshness for every day.</p>
             <div class="footer-brand-mark" aria-label="A CE Technologies project">
@@ -345,5 +360,6 @@
   <script src="freshcart-v9-part3.js?v=20261127-planner-v1" defer></script>
   <script src="orbit-v10.js?v=20261127-planner-v1" defer></script>
   <script src="freshcart-app-shell-v1.js?v=20261129-nav2" defer></script>
+  <script src="freshcart-signature-interactions-v1.js?v=20261129-1" defer></script>
 </body>
 </html>
