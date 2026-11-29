@@ -467,3 +467,24 @@ body.fc-app-shell .fc-orders-dialog::backdrop {
   body.fc-app-shell .section { padding-inline: clamp(28px,5.5vw,82px); }
   body.fc-app-shell .hero { padding-inline: clamp(30px,5.5vw,82px); }
 }
+
+
+/* Signature interaction layer: active section context + responsive bag feedback. */
+body.fc-app-shell .nav-links a[aria-current="location"] {
+  color: #9b713b;
+  text-decoration: underline;
+  text-decoration-color: rgba(198,155,85,.72);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+body.fc-app-shell #cart-count.fc-count-pop {
+  animation: fc-count-pop .34s cubic-bezier(.2,.8,.25,1);
+}
+@keyframes fc-count-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion:reduce) {
+  body.fc-app-shell #cart-count.fc-count-pop { animation: none !important; }
+}
