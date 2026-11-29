@@ -267,6 +267,50 @@ test("FreshCart API and catalogue integration", async t => {
 
         let token;
 
+        await t.test("registration rejects weak passwords and malformed identity fields", async () => {
+            const shortPassword = await api(baseUrl, "/api/auth/register", {
+                method: "POST",
+                body: JSON.stringify({
+                    name: "FreshCart Test",
+                    email: "weak-password@example.test",
+                    password: "short"
+                })
+            });
+            assert.equal(shortPassword.response.status, 400);
+
+            const badName = await api(baseUrl, "/api/auth/register", {
+                method: "POST",
+                body: JSON.stringify({
+                    name: "A",
+                    email: "valid-name@example.test",
+                    password: "FreshCartTest!2026"
+                })
+            });
+            assert.equal(badName.response.status, 400);
+        });
+
+        await t.test("login rejects unknown accounts and invalid credentials without revealing account existence", async () => {
+            const unknown = await api(baseUrl, "/api/auth/login", {
+                method: "POST",
+                body: JSON.stringify({
+                    email: "missing-account@example.test",
+                    password: "FreshCartTest!2026"
+                })
+            });
+            assert.equal(unknown.response.status, 401);
+            assert.equal(unknown.body.error, "Invalid email or password.");
+
+            const wrongPassword = await api(baseUrl, "/api/auth/login", {
+                method: "POST",
+                body: JSON.stringify({
+                    email: "freshcart-ci@example.test",
+                    password: "IncorrectPassword!2026"
+                })
+            });
+            assert.equal(wrongPassword.response.status, 401);
+            assert.equal(wrongPassword.body.error, "Invalid email or password.");
+        });
+
         await t.test("login issues a token accepted by the customer profile endpoint", async () => {
             const login = await api(baseUrl, "/api/auth/login", {
                 method: "POST",
@@ -287,6 +331,48 @@ test("FreshCart API and catalogue integration", async t => {
 
             const unauthorized = await api(baseUrl, "/api/auth/me");
             assert.equal(unauthorized.response.status, 401);
+        });
+
+        await t.test("tampered customer tokens are rejected", async () => {
+            const invalidToken = token.slice(0, -1) + (token.endsWith("a") ? "b" : "a");
+            const rejected = await api(baseUrl, "/api/auth/me", {
+                headers: { Authorization: "Bearer " + invalidToken }
+            });
+            assert.equal(rejected.response.status, 401);
+        });
+
+        await t.test("sign-in attempts are rate-limited with a retry hint", async () => {
+            for (let attempt = 0; attempt < 7; attempt += 1) {
+                const failed = await api(baseUrl, "/api/auth/login", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        email: "freshcart-ci@example.test",
+                        password: "IncorrectPassword!2026"
+                    })
+                });
+                assert.equal(failed.response.status, 401);
+            }
+
+            const limited = await api(baseUrl, "/api/auth/login", {
+                method: "POST",
+                body: JSON.stringify({
+                    email: "freshcart-ci@example.test",
+                    password: "FreshCartTest!2026"
+                })
+            });
+            assert.equal(limited.response.status, 429);
+            assert.ok(Number(limited.response.headers.get("retry-after")) > 0);
+        });
+
+        await t.test("customer sign-up UI provides confirmation and accessible password visibility controls", async () => {
+            const response = await fetch(baseUrl + "/script.js");
+            assert.equal(response.status, 200);
+            const source = await response.text();
+            assert.match(source, /name="passwordConfirm"/);
+            assert.match(source, /data-password-target="fc-register-password"/);
+            assert.match(source, /aria-pressed="false"/);
+            assert.match(source, /The passwords do not match\./);
+            assert.match(source, /autocomplete="new-password"/);
         });
 
         await t.test("customer address book validates and saves a default address", async () => {

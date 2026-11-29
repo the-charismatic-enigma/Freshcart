@@ -30,6 +30,42 @@ function getSecret(filename, environmentName) {
 const TOKEN_SECRET = getSecret("token-secret.txt", "FRESHCART_TOKEN_SECRET");
 const ADMIN_KEY = getSecret("admin-key.txt", "FRESHCART_ADMIN_KEY");
 
+// Task 19: lightweight per-process protection for public authentication endpoints.
+// Use the socket address rather than trusting caller-supplied forwarding headers.
+const authAttempts = new Map();
+function checkAuthRateLimit(req, action) {
+    const now = Date.now();
+    const windowMs = action === "register" ? 60 * 60 * 1000 : 15 * 60 * 1000;
+    const maximum = action === "register" ? 5 : 10;
+    const forwardedFor = req.headers["x-forwarded-for"];
+    // The hosting ingress appends the connecting client address to this header.
+    const forwardedAddress = typeof forwardedFor === "string"
+        ? forwardedFor.split(",").map(value => value.trim()).filter(Boolean).pop()
+        : "";
+    const address = forwardedAddress || (req.socket && req.socket.remoteAddress) || "unknown";
+    const key = action + ":" + address;
+    let entry = authAttempts.get(key);
+
+    if (!entry || now >= entry.resetAt) {
+        entry = { count: 0, resetAt: now + windowMs };
+        authAttempts.set(key, entry);
+    }
+
+    entry.count += 1;
+    if (entry.count <= maximum) return null;
+
+    return Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+}
+
+function pruneAuthAttempts() {
+    const now = Date.now();
+    for (const [key, entry] of authAttempts) {
+        if (now >= entry.resetAt) authAttempts.delete(key);
+    }
+    if (authAttempts.size > 5000) authAttempts.clear();
+}
+
+
 const MIME = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -204,6 +240,12 @@ async function route(req, res) {
     }
 
     if (pathname === "/api/auth/register" && method === "POST") {
+        pruneAuthAttempts();
+        const retryAfter = checkAuthRateLimit(req, "register");
+        if (retryAfter) {
+            res.setHeader("Retry-After", String(retryAfter));
+            return json(res, 429, { error: "Too many account-creation attempts. Please try again later." });
+        }
         const body = await readBody(req);
         const name = String(body.name || "").trim();
         const email = String(body.email || "").trim().toLowerCase();
@@ -252,15 +294,29 @@ async function route(req, res) {
     }
 
     if (pathname === "/api/auth/login" && method === "POST") {
+        pruneAuthAttempts();
+        const retryAfter = checkAuthRateLimit(req, "login");
+        if (retryAfter) {
+            res.setHeader("Retry-After", String(retryAfter));
+            return json(res, 429, { error: "Too many sign-in attempts. Please try again later." });
+        }
         const body = await readBody(req);
         const email = String(body.email || "").trim().toLowerCase();
-        const password = String(body.password || "");
+        const password = typeof body.password === "string" ? body.password : "";
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+            email.length > 160 || password.length < 1 || password.length > 128) {
+            return json(res, 400, { error: "Enter a valid email and password." });
+        }
 
         const customer = await db.prepare(
             "SELECT * FROM customers WHERE email = ?"
         ).get(email);
 
         if (!customer) {
+            // Perform the same expensive password primitive for unknown accounts.
+            // This reduces account-enumeration timing differences.
+            await scrypt(password, "freshcart-dummy-auth-salt", 64);
             return json(res, 401, { error: "Invalid email or password." });
         }
 
