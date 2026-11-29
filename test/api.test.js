@@ -311,14 +311,6 @@ test("FreshCart API and catalogue integration", async t => {
             assert.equal(wrongPassword.body.error, "Invalid email or password.");
         });
 
-        await t.test("tampered customer tokens are rejected", async () => {
-            const invalidToken = token.slice(0, -1) + (token.endsWith("a") ? "b" : "a");
-            const rejected = await api(baseUrl, "/api/auth/me", {
-                headers: { Authorization: "Bearer " + invalidToken }
-            });
-            assert.equal(rejected.response.status, 401);
-        });
-
         await t.test("login issues a token accepted by the customer profile endpoint", async () => {
             const login = await api(baseUrl, "/api/auth/login", {
                 method: "POST",
@@ -339,6 +331,14 @@ test("FreshCart API and catalogue integration", async t => {
 
             const unauthorized = await api(baseUrl, "/api/auth/me");
             assert.equal(unauthorized.response.status, 401);
+        });
+
+        await t.test("tampered customer tokens are rejected", async () => {
+            const invalidToken = token.slice(0, -1) + (token.endsWith("a") ? "b" : "a");
+            const rejected = await api(baseUrl, "/api/auth/me", {
+                headers: { Authorization: "Bearer " + invalidToken }
+            });
+            assert.equal(rejected.response.status, 401);
         });
 
         await t.test("sign-in attempts are rate-limited with a retry hint", async () => {
