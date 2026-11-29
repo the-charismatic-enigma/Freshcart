@@ -1734,7 +1734,7 @@ fcV41LoadProducts();
             hint.textContent = "Use a memorable passphrase of at least 10 characters.";
         } else if (password.length < 10) {
             hint.textContent = "Add " + (10 - password.length) + " more character(s) to meet the minimum length.";
-        } else if (/^(.)\\1+$/.test(password)) {
+        } else if (/^(.)\1+$/.test(password)) {
             hint.textContent = "Choose a less predictable passphrase.";
         } else {
             hint.textContent = "Password length looks good. Avoid reusing a password from another account.";
