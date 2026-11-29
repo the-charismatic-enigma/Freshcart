@@ -299,7 +299,7 @@ async function route(req, res) {
         const email = String(body.email || "").trim().toLowerCase();
         const password = typeof body.password === "string" ? body.password : "";
 
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
             email.length > 160 || password.length < 1 || password.length > 128) {
             return json(res, 400, { error: "Enter a valid email and password." });
         }
