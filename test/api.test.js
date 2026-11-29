@@ -341,6 +341,40 @@ test("FreshCart API and catalogue integration", async t => {
             assert.equal(unauthorized.response.status, 401);
         });
 
+        await t.test("sign-in attempts are rate-limited with a retry hint", async () => {
+            for (let attempt = 0; attempt < 7; attempt += 1) {
+                const failed = await api(baseUrl, "/api/auth/login", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        email: "freshcart-ci@example.test",
+                        password: "IncorrectPassword!2026"
+                    })
+                });
+                assert.equal(failed.response.status, 401);
+            }
+
+            const limited = await api(baseUrl, "/api/auth/login", {
+                method: "POST",
+                body: JSON.stringify({
+                    email: "freshcart-ci@example.test",
+                    password: "FreshCartTest!2026"
+                })
+            });
+            assert.equal(limited.response.status, 429);
+            assert.ok(Number(limited.response.headers.get("retry-after")) > 0);
+        });
+
+        await t.test("customer sign-up UI provides confirmation and accessible password visibility controls", async () => {
+            const response = await fetch(baseUrl + "/script.js");
+            assert.equal(response.status, 200);
+            const source = await response.text();
+            assert.match(source, /name="passwordConfirm"/);
+            assert.match(source, /data-password-target="fc-register-password"/);
+            assert.match(source, /aria-pressed="false"/);
+            assert.match(source, /The passwords do not match\./);
+            assert.match(source, /autocomplete="new-password"/);
+        });
+
         await t.test("customer address book validates and saves a default address", async () => {
             const headers = { Authorization: "Bearer " + token };
             const invalid = await api(baseUrl, "/api/customer/addresses", {
