@@ -37,7 +37,12 @@ function checkAuthRateLimit(req, action) {
     const now = Date.now();
     const windowMs = action === "register" ? 60 * 60 * 1000 : 15 * 60 * 1000;
     const maximum = action === "register" ? 5 : 10;
-    const address = req.socket && req.socket.remoteAddress || "unknown";
+    const forwardedFor = req.headers["x-forwarded-for"];
+    // The hosting ingress appends the connecting client address to this header.
+    const forwardedAddress = typeof forwardedFor === "string"
+        ? forwardedFor.split(",").map(value => value.trim()).filter(Boolean).pop()
+        : "";
+    const address = forwardedAddress || (req.socket && req.socket.remoteAddress) || "unknown";
     const key = action + ":" + address;
     let entry = authAttempts.get(key);
 
