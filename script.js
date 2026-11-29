@@ -661,7 +661,7 @@ document.querySelector(".category-grid")?.addEventListener("click", event => {
     });
 
     displayProducts();
-    $("#products")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    $("#product-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 installV2Styles();
