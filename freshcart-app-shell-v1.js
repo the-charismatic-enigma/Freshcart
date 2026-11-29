@@ -9,21 +9,24 @@ const makeAccountPanel=()=>{
  panel.className="fc-app-account";
  panel.id="fc-app-account";
  panel.setAttribute("aria-labelledby","fc-app-account-title");
- panel.innerHTML='<div class="fc-app-account__head"><div><span class="eyebrow">YOUR FRESHCART SPACE</span><h2 id="fc-app-account-title">Everything in one place.</h2><p>Orders, account details and your FreshCart tools.</p></div></div><div class="fc-app-account__actions"><button class="fc-app-action" type="button" data-action="orders"><span>▣</span><span>My Orders<small>Order history & updates</small></span></button><button class="fc-app-action" type="button" data-action="profile"><span>♙</span><span>Profile & addresses<small>Manage your details</small></span></button><button class="fc-app-action" type="button" data-action="orbit"><span>✦</span><span>ORBIT assistant<small>Your shopping companion</small></span></button><button class="fc-app-action" type="button" data-action="plan"><span>♧</span><span>Fresh Plan<small>Plan your fresh picks</small></span></button></div>';
+ panel.innerHTML='<div class="fc-app-account__head"><button class="fc-app-account__back" type="button" data-action="back" aria-label="Back to FreshCart">← Back</button><div><span class="eyebrow">YOUR FRESHCART SPACE</span><h2 id="fc-app-account-title">Everything in one place.</h2><p>Orders, account details and your FreshCart tools.</p></div></div><div class="fc-app-account__actions"><button class="fc-app-action" type="button" data-action="orders"><span>▣</span><span>My Orders<small>Order history & updates</small></span></button><button class="fc-app-action" type="button" data-action="profile"><span>♙</span><span>Profile & addresses<small>Manage your details</small></span></button><button class="fc-app-action" type="button" data-action="orbit"><span>✦</span><span>ORBIT assistant<small>Your shopping companion</small></span></button><button class="fc-app-action" type="button" data-action="plan"><span>♧</span><span>Fresh Plan<small>Plan your fresh picks</small></span></button></div>';
  const orders=$("#fc-customer-orders-v8");
  const footer=$("footer.footer");
- if(orders)orders.parentNode.insertBefore(panel,orders);
- else if(footer)footer.parentNode.insertBefore(panel,footer);
- else document.body.appendChild(panel);
+ document.body.appendChild(panel);
  panel.addEventListener("click",e=>{
   const b=e.target.closest("[data-action]");if(!b)return;
   const action=b.dataset.action;
-  if(action==="orders"){const t=$("#fc-customer-orders-v8");if(t)t.scrollIntoView({behavior:"smooth",block:"start"});else window.location.hash="fc-customer-orders-v8";}
-  if(action==="profile"){const t=$("#fc-auth-signed")||$("#fc-auth-guest")||$("#fc-auth");if(t)t.scrollIntoView({behavior:"smooth",block:"center"});else{const a=$("#fc-account-v8-open");if(a)a.click();else window.location.hash="fc-customer-orders-v8";}}
-  if(action==="orbit"){const t=$("#fc-orbit-fab");if(t)t.click();else window.dispatchEvent(new CustomEvent("freshcart:open-orbit"));}
-  if(action==="plan"){const t=$(".fc-p3-fab");if(t)t.click();else window.dispatchEvent(new CustomEvent("freshcart:open-plan"));}
+  if(action==="back"){closeAccount();return;}
+  if(action==="orders"){closeAccount();goTo("#fc-customer-orders-v8");}
+  if(action==="profile"){closeAccount();const t=$("#fc-auth-signed")||$("#fc-auth-guest")||$("#fc-auth");if(t)goToElement(t,"center");else{const a=$("#fc-account-v8-open");if(a)a.click();}}
+  if(action==="orbit"){closeAccount();const t=$("#fc-orbit-fab");if(t)t.click();else window.dispatchEvent(new CustomEvent("freshcart:open-orbit"));}
+  if(action==="plan"){closeAccount();const t=$(".fc-p3-fab");if(t)t.click();else window.dispatchEvent(new CustomEvent("freshcart:open-plan"));}
  });
 };
+const goToElement=(target,block="start")=>{if(!target)return;target.scrollIntoView({behavior:"smooth",block});};
+const goTo=(selector)=>goToElement($(selector));
+const openAccount=()=>{const panel=$("#fc-app-account");if(!panel)return;document.body.classList.add("fc-account-open");panel.setAttribute("aria-hidden","false");const back=$(".fc-app-account__back",panel);if(back)back.focus();};
+const closeAccount=()=>{const panel=$("#fc-app-account");if(!panel)return;document.body.classList.remove("fc-account-open");panel.setAttribute("aria-hidden","true");};
 const addNav=()=>{
  if($(".fc-app-bottom-nav"))return;
  const nav=document.createElement("nav");nav.className="fc-app-bottom-nav";nav.setAttribute("aria-label","FreshCart app navigation");
@@ -33,8 +36,10 @@ const addNav=()=>{
   const b=e.target.closest("[data-dest]");if(!b)return;
   const dest=b.dataset.dest;
   if(dest==="bag"){const cart=$(".cart-button");if(cart)cart.click();return;}
-  const target=dest==="home"?$("#home"):dest==="shop"?$("#products"):$("#fc-app-account");
-  if(target){target.scrollIntoView({behavior:"smooth",block:dest==="home"?"start":"start"});}
+  if(dest==="account"){openAccount();nav.querySelectorAll(".fc-app-nav-item").forEach(x=>x.setAttribute("aria-current",x===b?"page":"false"));return;}
+  closeAccount();
+  const target=dest==="home"?$("#home"):$("#product-grid");
+  if(target)goToElement(target,"start");
   nav.querySelectorAll(".fc-app-nav-item").forEach(x=>x.setAttribute("aria-current",x===b?"page":"false"));
  });
 };
@@ -60,7 +65,8 @@ const observeCart=()=>{
 };
 const observeScroll=()=>{
  const nav=$(".fc-app-bottom-nav");if(!nav)return;
- const map=[["home",$("#home")],["shop",$("#products")],["account",$("#fc-app-account")]].filter(x=>x[1]);
+ if(!("IntersectionObserver" in window))return;
+ const map=[["home",$("#home")],["shop",$("#product-grid")]].filter(x=>x[1]);
  const io=new IntersectionObserver(entries=>{
   const visible=entries.filter(x=>x.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
   if(!visible)return;const item=map.find(x=>x[1]===visible.target);if(!item)return;
@@ -68,6 +74,6 @@ const observeScroll=()=>{
  },{rootMargin:"-20% 0px -65% 0px",threshold:[0,.1,.3]});
  map.forEach(x=>io.observe(x[1]));
 };
-function init(){makeAccountPanel();addNav();bindCategoryCards();observeCart();observeScroll();}
+function init(){makeAccountPanel();addNav();bindCategoryCards();observeCart();observeScroll();document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAccount();});}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
