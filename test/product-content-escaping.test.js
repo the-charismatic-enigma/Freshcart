@@ -98,7 +98,7 @@ const indexSource = fs.readFileSync(path.join(__dirname, "..", "index.html"), "u
 test("customer scripts defer execution while preserving dependency order", () => {
     const expected = [
         "product-filters.js",
-        "script.js?v=20261129-task19-auth-v1",
+        "script.js?v=20261204-task20-view-everything-v1",
         "professional-navigation-v1.js",
         "customer-account-v8.js",
         "customer-orders-v8.js?v=20261127-1",
