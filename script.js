@@ -492,7 +492,7 @@ function refreshProductTagOptions() {
         "FRESH PICK": "Fresh pick",
         POPULAR: "Popular",
         SEASONAL: "Seasonal"
-    })[tag.toUpperCase()] || tag.replace(/\\b\\w/g, letter => letter.toUpperCase());
+    })[tag.toUpperCase()] || tag.replace(/\b\w/g, letter => letter.toUpperCase());
     select.innerHTML = '<option value="all">All tags</option>' + tags.map(tag =>
         '<option value="' + tag.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;") +
         '">' + prettyTag(tag).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + '</option>'
