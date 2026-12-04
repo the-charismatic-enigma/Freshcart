@@ -1864,3 +1864,29 @@ fcV41LoadProducts();
 
 // Customer My Orders is initialized by customer-orders-v8.js on the storefront.
 
+
+
+// TASK 20 — VIEW EVERYTHING OPENS THE FULL, UNFILTERED CATALOGUE
+function fcOpenFullCatalogue() {
+    // Start from the complete catalogue, not whichever filters were last selected.
+    resetProductFilters();
+
+    const grid = document.getElementById("product-grid");
+    if (!grid) return;
+
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    grid.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start"
+    });
+    document.getElementById("products")?.focus({ preventScroll: true });
+}
+
+const fcViewEverythingLink = document.querySelector(".categories-section .view-link");
+if (fcViewEverythingLink) {
+    fcViewEverythingLink.addEventListener("click", event => {
+        event.preventDefault();
+        fcOpenFullCatalogue();
+    });
+}
+// END TASK 20 — VIEW EVERYTHING
