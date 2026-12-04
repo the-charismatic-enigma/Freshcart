@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { test } = require("node:test");
 
-const source = fs.readFileSync(path.join(__dirname, "..", "script.js"), "utf8");
+const source = fs.readFileSync(path.join(__dirname, "..", "script.js"), "utf8").replace(/\r\n/g, "\n");
 
 test("customer session is cleared only after an explicit 401 response", () => {
     const apiRequest = source.match(/async function apiRequest\([\s\S]*?\n    function acceptSession/);

@@ -117,6 +117,38 @@ const fcCategoryGroups = {
     "Healthy Greens": ["Healthy Greens", "Greens"]
 };
 
+function fcRefreshCategoryButtons() {
+    const container = document.getElementById("fc-categories");
+    if (!container) return;
+
+    const categories = [
+        "All",
+        ...Object.keys(fcCategoryGroups),
+        ...products
+            .map(product => String(product.category || "").trim())
+            .filter(Boolean)
+    ];
+    const uniqueCategories = [...new Set(categories)];
+
+    if (activeCategory !== "All" && !uniqueCategories.includes(activeCategory)) {
+        activeCategory = "All";
+    }
+
+    container.replaceChildren();
+
+    uniqueCategories.forEach(category => {
+        const button = document.createElement("button");
+        const active = category === activeCategory;
+        button.type = "button";
+        button.className = "fc-category" + (active ? " active" : "");
+        button.dataset.category = category;
+        button.textContent = category;
+        button.setAttribute("aria-pressed", String(active));
+        container.appendChild(button);
+    });
+}
+
+
 // FRESHCART_V41_LIVE_CATALOGUE
 function setCatalogueStatus(kind, message, actionLabel) {
     let box = document.getElementById("fc-catalogue-status");
@@ -170,6 +202,7 @@ async function fcV41LoadProducts() {
         }));
 
         products = liveProducts;
+        fcRefreshCategoryButtons();
 
         cart = cart.map(item => {
             const latest = products.find(
@@ -214,6 +247,7 @@ async function fcV41LoadProducts() {
                 price: Number(product.price),
                 stock: Number(product.stock)
             }));
+            fcRefreshCategoryButtons();
             cart = cart.map(item => {
                 const latest = products.find(product => product.id === Number(item.id));
                 return latest ? { ...latest, quantity: item.quantity } : null;
@@ -231,6 +265,7 @@ async function fcV41LoadProducts() {
             // sources fail. Previously the page retained these products in memory
             // but never rendered them, leaving a blank product area on mobile.
             if (Array.isArray(products) && products.length > 0) {
+                fcRefreshCategoryButtons();
                 cart = cart.map(item => {
                     const latest = products.find(product => product.id === Number(item.id));
                     return latest ? { ...latest, quantity: item.quantity } : item;
@@ -388,13 +423,9 @@ function installToolbar() {
         '</div><div class="fc-categories" id="fc-categories"></div>' +
         '<div class="fc-result-count" id="fc-result-count" aria-live="polite"></div>';
     productGrid.parentNode.insertBefore(toolbar, productGrid);
-    const categories = ["All", "Fresh Fruits", "Vegetables", "Healthy Greens", ...new Set(products.map(p => p.category))];
     $("#fc-categories").setAttribute("role", "group");
     $("#fc-categories").setAttribute("aria-label", "Filter products by category");
-    $("#fc-categories").innerHTML = categories.map(category =>
-        '<button type="button" class="fc-category ' + (category === "All" ? "active" : "") +
-        '" data-category="' + category + '" aria-pressed="' + String(category === "All") + '">' + category + '</button>'
-    ).join("");
+    fcRefreshCategoryButtons();
     $("#fc-search").addEventListener("input", event => { searchTerm = event.target.value.trim().toLowerCase(); document.body.classList.toggle("fc-product-search-active", Boolean(searchTerm)); displayProducts(); });
     $("#fc-sort").addEventListener("change", event => { sortMode = event.target.value; displayProducts(); });
     $("#fc-min-price").addEventListener("input", event => { minPrice = event.target.value; displayProducts(); });
