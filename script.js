@@ -57,6 +57,35 @@ const fcCategoryGroups = {
     "Healthy Greens": ["Healthy Greens", "Greens"]
 };
 
+function fcRefreshCategoryButtons() {
+    const container = document.getElementById("fc-categories");
+    if (!container) return;
+
+    const categories = [
+        "All",
+        ...Object.keys(fcCategoryGroups),
+        ...products
+            .map(product => String(product.category || "").trim())
+            .filter(Boolean)
+    ];
+
+    const uniqueCategories = [...new Set(categories)];
+
+    if (!uniqueCategories.includes(activeCategory)) {
+        activeCategory = "All";
+    }
+
+    container.replaceChildren();
+
+    uniqueCategories.forEach(category => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `fc-category${category === activeCategory ? " active" : ""}`;
+        button.dataset.category = category;
+        button.textContent = category;
+        container.appendChild(button);
+    });
+}
 // FRESHCART_V41_LIVE_CATALOGUE
 async function fcV41LoadProducts() {
     try {
@@ -86,6 +115,7 @@ async function fcV41LoadProducts() {
         }
 
         products = liveProducts;
+        fcRefreshCategoryButtons();
 
         cart = cart.map(item => {
             const latest = products.find(
@@ -249,15 +279,7 @@ function installToolbar() {
 
     productGrid.parentNode.insertBefore(toolbar, productGrid);
 
-    const categories = ["All", "Fresh Fruits", "Vegetables", "Healthy Greens", ...new Set(products.map(p => p.category))];
-
-    $("#fc-categories").innerHTML = categories.map(category => `
-        <button
-            type="button"
-            class="fc-category ${category === "All" ? "active" : ""}"
-            data-category="${category}"
-        >${category}</button>
-    `).join("");
+    fcRefreshCategoryButtons();
 
     $("#fc-search").addEventListener("input", event => {
         searchTerm = event.target.value.trim().toLowerCase();
@@ -342,11 +364,11 @@ function displayProducts() {
         <article class="product-card" data-product-detail="${product.id}">
             <div class="product-image">
                 <img src="${product.image}" alt="${product.name}" loading="lazy">
-                <span class="product-tag">${product.tag}</span><button class="fc-wishlist-heart" type="button" data-wishlist-id="${product.id}" aria-label="Toggle wishlist">♡</button>
+                <span class="product-tag">${product.tag}</span><button class="fc-wishlist-heart" type="button" data-wishlist-id="${product.id}" aria-label="Toggle wishlist">â™¡</button>
             </div>
             <div class="product-info">
                 <h3>${product.name}</h3>
-                <p>${product.category} · ${product.unit}</p>
+                <p>${product.category} Â· ${product.unit}</p>
                 <div class="product-bottom">
                     <span class='product-price'>${formatPrice(product.price)}</span>
 <span class='fc-stock-badge' style='display:inline-block;font-size:11px;font-weight:600;margin-top:6px;color:${Number(product.stock==null?100:product.stock)<=0?'#b42318':Number(product.stock==null?100:product.stock)<=5?'#b54708':'#26734d'}'>${Number(product.stock==null?100:product.stock)<=0?'Out of stock':Number(product.stock)<=5?'Only '+Number(product.stock)+' left':'In stock'}</span>
@@ -382,9 +404,9 @@ function updateCart() {
             <img src="${item.image}" alt="${item.name}">
             <div class="cart-item-info">
                 <strong>${item.name}</strong>
-                <small>${formatPrice(item.price)} · ${item.unit}</small>
+                <small>${formatPrice(item.price)} Â· ${item.unit}</small>
                 <div class="quantity-controls">
-                    <button data-action="minus" data-id="${item.id}" aria-label="Decrease quantity">−</button>
+                    <button data-action="minus" data-id="${item.id}" aria-label="Decrease quantity">âˆ’</button>
                     <span>${item.quantity}</span>
                     <button data-action="plus" data-id="${item.id}" aria-label="Increase quantity">+</button>
                 </div>
@@ -537,7 +559,7 @@ function fcV3UpdateWishlistButtons() {
         const id = Number(button.dataset.wishlistId);
         const active = fcV3Wishlist.includes(id);
 
-        button.textContent = active ? "♥" : "♡";
+        button.textContent = active ? "â™¥" : "â™¡";
         button.classList.toggle("active", active);
         button.setAttribute("aria-pressed", String(active));
     });
@@ -546,7 +568,7 @@ function fcV3UpdateWishlistButtons() {
 function fcV3UpdateWishlistCount() {
     const button = document.querySelector("#fc-wishlist-open");
     if (button) {
-        button.textContent = `♥ Wishlist (${fcV3Wishlist.length})`;
+        button.textContent = `â™¥ Wishlist (${fcV3Wishlist.length})`;
     }
 }
 
@@ -556,7 +578,7 @@ function fcV3ToggleWishlist(id) {
         showToast("Removed from wishlist");
     } else {
         fcV3Wishlist.push(id);
-        showToast("Added to wishlist ♥");
+        showToast("Added to wishlist â™¥");
     }
 
     fcV3SaveWishlist();
@@ -818,15 +840,15 @@ function fcV3CreateModals() {
     document.body.insertAdjacentHTML("beforeend", `
         <div class="fc-v3-overlay" id="fc-product-modal">
             <section class="fc-v3-modal" role="dialog" aria-modal="true" aria-label="Product details">
-                <button class="fc-v3-close" data-fc-close="fc-product-modal" aria-label="Close">×</button>
+                <button class="fc-v3-close" data-fc-close="fc-product-modal" aria-label="Close">Ã—</button>
                 <div id="fc-product-modal-content"></div>
             </section>
         </div>
 
         <div class="fc-v3-overlay" id="fc-wishlist-modal">
             <section class="fc-v3-modal" role="dialog" aria-modal="true" aria-label="Your wishlist">
-                <button class="fc-v3-close" data-fc-close="fc-wishlist-modal" aria-label="Close">×</button>
-                <h2>Your Wishlist ♥</h2>
+                <button class="fc-v3-close" data-fc-close="fc-wishlist-modal" aria-label="Close">Ã—</button>
+                <h2>Your Wishlist â™¥</h2>
                 <p class="fc-v3-description">Your saved FreshCart favourites.</p>
                 <div class="fc-v3-wishlist-list" id="fc-v3-wishlist-list"></div>
             </section>
@@ -834,7 +856,7 @@ function fcV3CreateModals() {
     `);
 }
 
-function fcV3OpenProduct(id){const product=products.find(item=>item.id===Number(id));if(!product)return;const stock=Math.max(0,Number(product.stock)||0);const inCart=cart.find(item=>item.id===product.id);const remaining=Math.max(0,stock-(inCart?inCart.quantity:0));fcV3DetailQuantity=remaining>0?1:0;const content=document.getElementById('fc-product-modal-content');const description=product.description||fcV3Descriptions[product.id]||('Fresh '+product.category.toLowerCase()+' selected for your everyday kitchen.');const stockLabel=stock<=0?'Out of stock':remaining<=0?'Available stock already in your cart':stock<=5?'Only '+stock+' left':'In stock';content.innerHTML=`<div class='fc-v3-product-layout'><img class='fc-v3-product-image' src='${product.image}' alt='${product.name}'><div><span class='fc-v3-category'>${product.category}</span><h2>${product.name}</h2><p class='fc-v3-description'>${description}</p><span class='fc-v3-demo-label'>${product.tag||'FRESH PICK'}</span><div class='fc-v3-price'>${formatPrice(product.price)} <small style='font-size:13px;font-weight:400'>/ ${product.unit}</small></div><p style='margin:12px 0;color:${remaining<=0?'#b42318':stock<=5?'#b54708':'#26734d'};font-size:13px;font-weight:700'>${stockLabel}</p><div class='fc-v3-quantity'><button type='button' id='fc-v3-minus' ${remaining<=0?'disabled':''}>−</button><strong id='fc-v3-quantity-value'>${fcV3DetailQuantity}</strong><button type='button' id='fc-v3-plus' ${remaining<=1?'disabled':''}>+</button></div><button class='fc-v3-primary' id='fc-v3-add' ${remaining<=0?'disabled':''}>${remaining<=0?'Unavailable':'Add to bag'}</button><button class='fc-v3-primary' style='margin-top:9px;background:#edf3eb;color:#315e3b' id='fc-v3-favourite'>${fcV3Wishlist.includes(product.id)?'♥ Saved to wishlist':'♡ Add to wishlist'}</button></div></div>`;document.getElementById('fc-product-modal').classList.add('active');const quantityValue=document.getElementById('fc-v3-quantity-value'),minus=document.getElementById('fc-v3-minus'),plus=document.getElementById('fc-v3-plus'),add=document.getElementById('fc-v3-add');minus.addEventListener('click',()=>{fcV3DetailQuantity=Math.max(1,fcV3DetailQuantity-1);quantityValue.textContent=fcV3DetailQuantity;plus.disabled=fcV3DetailQuantity>=remaining;});plus.addEventListener('click',()=>{fcV3DetailQuantity=Math.min(remaining,fcV3DetailQuantity+1);quantityValue.textContent=fcV3DetailQuantity;plus.disabled=fcV3DetailQuantity>=remaining;minus.disabled=fcV3DetailQuantity<=1;});add.addEventListener('click',()=>{for(let i=0;i<fcV3DetailQuantity;i++)addToCart(product.id);document.getElementById('fc-product-modal').classList.remove('active');});document.getElementById('fc-v3-favourite').addEventListener('click',()=>{fcV3ToggleWishlist(product.id);document.getElementById('fc-v3-favourite').textContent=fcV3Wishlist.includes(product.id)?'♥ Saved to wishlist':'♡ Add to wishlist';});}
+function fcV3OpenProduct(id){const product=products.find(item=>item.id===Number(id));if(!product)return;const stock=Math.max(0,Number(product.stock)||0);const inCart=cart.find(item=>item.id===product.id);const remaining=Math.max(0,stock-(inCart?inCart.quantity:0));fcV3DetailQuantity=remaining>0?1:0;const content=document.getElementById('fc-product-modal-content');const description=product.description||fcV3Descriptions[product.id]||('Fresh '+product.category.toLowerCase()+' selected for your everyday kitchen.');const stockLabel=stock<=0?'Out of stock':remaining<=0?'Available stock already in your cart':stock<=5?'Only '+stock+' left':'In stock';content.innerHTML=`<div class='fc-v3-product-layout'><img class='fc-v3-product-image' src='${product.image}' alt='${product.name}'><div><span class='fc-v3-category'>${product.category}</span><h2>${product.name}</h2><p class='fc-v3-description'>${description}</p><span class='fc-v3-demo-label'>${product.tag||'FRESH PICK'}</span><div class='fc-v3-price'>${formatPrice(product.price)} <small style='font-size:13px;font-weight:400'>/ ${product.unit}</small></div><p style='margin:12px 0;color:${remaining<=0?'#b42318':stock<=5?'#b54708':'#26734d'};font-size:13px;font-weight:700'>${stockLabel}</p><div class='fc-v3-quantity'><button type='button' id='fc-v3-minus' ${remaining<=0?'disabled':''}>âˆ’</button><strong id='fc-v3-quantity-value'>${fcV3DetailQuantity}</strong><button type='button' id='fc-v3-plus' ${remaining<=1?'disabled':''}>+</button></div><button class='fc-v3-primary' id='fc-v3-add' ${remaining<=0?'disabled':''}>${remaining<=0?'Unavailable':'Add to bag'}</button><button class='fc-v3-primary' style='margin-top:9px;background:#edf3eb;color:#315e3b' id='fc-v3-favourite'>${fcV3Wishlist.includes(product.id)?'â™¥ Saved to wishlist':'â™¡ Add to wishlist'}</button></div></div>`;document.getElementById('fc-product-modal').classList.add('active');const quantityValue=document.getElementById('fc-v3-quantity-value'),minus=document.getElementById('fc-v3-minus'),plus=document.getElementById('fc-v3-plus'),add=document.getElementById('fc-v3-add');minus.addEventListener('click',()=>{fcV3DetailQuantity=Math.max(1,fcV3DetailQuantity-1);quantityValue.textContent=fcV3DetailQuantity;plus.disabled=fcV3DetailQuantity>=remaining;});plus.addEventListener('click',()=>{fcV3DetailQuantity=Math.min(remaining,fcV3DetailQuantity+1);quantityValue.textContent=fcV3DetailQuantity;plus.disabled=fcV3DetailQuantity>=remaining;minus.disabled=fcV3DetailQuantity<=1;});add.addEventListener('click',()=>{for(let i=0;i<fcV3DetailQuantity;i++)addToCart(product.id);document.getElementById('fc-product-modal').classList.remove('active');});document.getElementById('fc-v3-favourite').addEventListener('click',()=>{fcV3ToggleWishlist(product.id);document.getElementById('fc-v3-favourite').textContent=fcV3Wishlist.includes(product.id)?'â™¥ Saved to wishlist':'â™¡ Add to wishlist';});}
 function fcV3RenderWishlist() {
     const list = document.querySelector("#fc-v3-wishlist-list");
     if (!list) return;
@@ -856,7 +878,7 @@ function fcV3RenderWishlist() {
             <img src="${product.image}" alt="${product.name}">
             <div class="fc-v3-wishlist-info">
                 <strong>${product.name}</strong>
-                <small>${formatPrice(product.price)} · ${product.unit}</small>
+                <small>${formatPrice(product.price)} Â· ${product.unit}</small>
             </div>
             <button class="fc-v3-remove" data-wishlist-remove="${product.id}">Remove</button>
         </div>
@@ -1184,7 +1206,7 @@ fcV41LoadProducts();
             </div>
 
             <div class="fc-auth-signed" id="fc-auth-signed">
-                <div class="fc-auth-avatar">✓</div>
+                <div class="fc-auth-avatar">âœ“</div>
                 <h2>You're signed in</h2>
                 <p id="fc-auth-customer-name"></p>
                 <p id="fc-auth-customer-email"></p>
