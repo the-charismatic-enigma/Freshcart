@@ -403,28 +403,46 @@ function installToolbar() {
     const toolbar = document.createElement("section");
     toolbar.id = "freshcart-toolbar";
     toolbar.className = "fc-toolbar";
+    toolbar.setAttribute("aria-label", "Product discovery and filters");
     toolbar.innerHTML =
         '<div class="fc-toolbar-top">' +
-            '<input class="fc-search" id="fc-search" type="search" placeholder="Search products, categories or tags..." aria-label="Search products">' +
-            '<select class="fc-sort" id="fc-sort" aria-label="Sort products">' +
-                '<option value="featured">Featured products</option><option value="low">Price: Low to High</option>' +
-                '<option value="high">Price: High to Low</option><option value="name">Name: A to Z</option>' +
-            '</select></div>' +
-        '<div class="fc-filter-row" aria-label="Additional product filters">' +
-            '<div class="fc-filter-field fc-price-field"><span>Price range (₹)</span><div class="fc-price-fields">' +
-                '<input id="fc-min-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Min price" aria-label="Minimum price">' +
-                '<input id="fc-max-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Max price" aria-label="Maximum price">' +
-            '</div></div>' +
-            '<label class="fc-filter-field" for="fc-stock-filter">Availability<select id="fc-stock-filter">' +
-                '<option value="all">All products</option><option value="in">In stock</option><option value="out">Out of stock</option>' +
-            '</select></label>' +
-            '<label class="fc-filter-field" for="fc-tag-filter">Product tag<select id="fc-tag-filter"><option value="all">All tags</option></select></label>' +
-            '<button type="button" class="fc-clear-filters" id="fc-clear-filters">Clear filters</button>' +
-        '</div><div class="fc-categories" id="fc-categories"></div>' +
-        '<div class="fc-result-count" id="fc-result-count" aria-live="polite"></div>';
+            '<label class="fc-search-shell" for="fc-search">' +
+                '<span class="fc-search-icon" aria-hidden="true">⌕</span>' +
+                '<input class="fc-search" id="fc-search" type="search" placeholder="Search the catalogue…" aria-label="Search products, categories or tags" autocomplete="off">' +
+                '<span class="fc-search-hint" aria-hidden="true">Find a favourite</span>' +
+            '</label>' +
+            '<label class="fc-sort-shell" for="fc-sort"><span class="fc-control-kicker">SORT BY</span>' +
+                '<select class="fc-sort" id="fc-sort" aria-label="Sort products">' +
+                    '<option value="featured">Featured</option><option value="low">Price: Low to High</option>' +
+                    '<option value="high">Price: High to Low</option><option value="name">Name: A to Z</option>' +
+                '</select></label>' +
+        '</div>' +
+        '<section class="fc-category-panel" aria-labelledby="fc-category-title">' +
+            '<div class="fc-panel-heading"><div><span class="fc-panel-eyebrow">EXPLORE THE RANGE</span>' +
+                '<h3 id="fc-category-title">Shop by category</h3></div>' +
+                '<span class="fc-panel-note">Choose a collection to narrow your view</span></div>' +
+            '<div class="fc-categories" id="fc-categories" role="group" aria-label="Filter products by category"></div>' +
+        '</section>' +
+        '<section class="fc-filter-panel" aria-labelledby="fc-filter-title">' +
+            '<div class="fc-filter-panel-head"><div><span class="fc-panel-eyebrow">MAKE IT YOURS</span>' +
+                '<h3 id="fc-filter-title">Refine your selection</h3></div>' +
+                '<button type="button" class="fc-clear-filters" id="fc-clear-filters">↺ <span>Clear all filters</span></button></div>' +
+            '<div class="fc-filter-row" role="group" aria-label="Additional product filters">' +
+                '<div class="fc-filter-field fc-price-field"><span class="fc-filter-label">Price range <small>(₹)</small></span>' +
+                    '<div class="fc-price-fields">' +
+                        '<label class="fc-price-input"><span class="sr-only">Minimum price</span><span aria-hidden="true">Min</span><input id="fc-min-price" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Minimum price"></label>' +
+                        '<span class="fc-price-separator" aria-hidden="true">—</span>' +
+                        '<label class="fc-price-input"><span class="sr-only">Maximum price</span><span aria-hidden="true">Max</span><input id="fc-max-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Any" aria-label="Maximum price"></label>' +
+                    '</div></div>' +
+                '<label class="fc-filter-field" for="fc-stock-filter"><span class="fc-filter-label">Availability</span><select id="fc-stock-filter">' +
+                    '<option value="all">All products</option><option value="in">In stock</option><option value="out">Out of stock</option>' +
+                '</select></label>' +
+                '<label class="fc-filter-field" for="fc-tag-filter"><span class="fc-filter-label">Product tag</span><select id="fc-tag-filter"><option value="all">All tags</option></select></label>' +
+            '</div>' +
+        '</section>' +
+        '<div class="fc-results-bar"><div class="fc-result-count" id="fc-result-count" aria-live="polite"></div>' +
+            '<span class="fc-results-caption">Fresh finds, just for you.</span></div>';
     productGrid.parentNode.insertBefore(toolbar, productGrid);
-    $("#fc-categories").setAttribute("role", "group");
-    $("#fc-categories").setAttribute("aria-label", "Filter products by category");
     fcRefreshCategoryButtons();
     $("#fc-search").addEventListener("input", event => { searchTerm = event.target.value.trim().toLowerCase(); document.body.classList.toggle("fc-product-search-active", Boolean(searchTerm)); displayProducts(); });
     $("#fc-sort").addEventListener("change", event => { sortMode = event.target.value; displayProducts(); });
@@ -468,9 +486,16 @@ function refreshProductTagOptions() {
     const tags = [...new Set(products.map(product => String(product.tag || "").trim()).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b));
     if (tagFilter !== "all" && !tags.includes(tagFilter)) tagFilter = "all";
+    const prettyTag = tag => ({
+        BESTSELLER: "Best seller",
+        EVERYDAY: "Everyday",
+        "FRESH PICK": "Fresh pick",
+        POPULAR: "Popular",
+        SEASONAL: "Seasonal"
+    })[tag.toUpperCase()] || tag.replace(/\b\w/g, letter => letter.toUpperCase());
     select.innerHTML = '<option value="all">All tags</option>' + tags.map(tag =>
         '<option value="' + tag.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;") +
-        '">' + tag.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + '</option>'
+        '">' + prettyTag(tag).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + '</option>'
     ).join("");
     select.value = tagFilter;
 }
@@ -1173,6 +1198,8 @@ function fcV3InstallEvents() {
         const wishlistButton = document.createElement("button");
         wishlistButton.type = "button";
         wishlistButton.id = "fc-wishlist-open";
+        wishlistButton.className = "fc-wishlist-action";
+        wishlistButton.setAttribute("aria-label", "Open your wishlist");
         toolbar.appendChild(wishlistButton);
         wishlistButton.addEventListener("click", fcV3OpenWishlist);
     }
