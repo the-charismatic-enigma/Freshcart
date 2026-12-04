@@ -1,0 +1,136 @@
+/* FreshCart Task 18 — Premium Organic × Modern Luxury finish
+   Additive presentation layer only. No catalogue, account, cart, checkout,
+   order, API, database, or admin logic is changed. */
+
+:root {
+  --fc18-forest: #123B2B;
+  --fc18-deep: #0B2B1F;
+  --fc18-sage: #DFE8D9;
+  --fc18-ivory: #FAF8F0;
+  --fc18-paper: #FFFEFA;
+  --fc18-gold: #E7AD57;
+  --fc18-ink: #1D2B22;
+  --fc18-muted: #68766B;
+  --fc18-line: rgba(18, 59, 43, .12);
+  --fc18-shadow: 0 18px 48px rgba(16, 43, 29, .09);
+}
+
+html { scroll-behavior: smooth; scroll-padding-top: 104px; }
+body { background: var(--fc18-ivory); color: var(--fc18-ink); }
+::selection { background: #dfe8d9; color: var(--fc18-deep); }
+
+/* Brand detail */
+.fc18-brandline {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 18px;
+  color: rgba(255, 253, 245, .76);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.fc18-brandline::before {
+  width: 22px;
+  height: 1px;
+  background: var(--fc18-gold);
+  content: "";
+}
+
+/* Consistent premium surfaces and transitions */
+.announcement { letter-spacing: .15em; }
+.navbar {
+  border-bottom-color: var(--fc18-line);
+  box-shadow: 0 5px 24px rgba(16, 43, 29, .035);
+}
+.nav-links a { transition: color .2s ease, opacity .2s ease; }
+.nav-links a:hover { color: #b47a32; }
+.nav-actions button { -webkit-tap-highlight-color: transparent; }
+.search-button, .cart-button, .primary-button, .category-card,
+#product-grid .product-card, #product-grid .add-button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hero refinement */
+.hero {
+  isolation: isolate;
+  background-color: var(--fc18-deep);
+}
+.hero-content { max-width: 620px; }
+.hero h1 { text-wrap: balance; }
+.hero-content > p { max-width: 460px; }
+.hero-image > img { background: #dfe8d9; }
+.floating-card { backdrop-filter: blur(12px); }
+
+/* Section rhythm */
+.section-heading { gap: 18px; }
+.section-heading h2, .story-content h2 { text-wrap: balance; }
+.category-card { isolation: isolate; }
+.category-card:focus-visible {
+  outline: 3px solid var(--fc18-gold);
+  outline-offset: 4px;
+}
+
+/* Search and catalogue controls */
+.fc-toolbar { max-width: 100%; }
+.fc-search, .fc-sort { min-width: 0; }
+.fc-categories { flex-wrap: wrap; }
+#product-grid { align-items: stretch; }
+#product-grid .product-card { min-width: 0; }
+#product-grid .product-image { position: relative; }
+#product-grid .product-image img { width: 100%; height: 100%; object-fit: cover; }
+#product-grid .product-info { min-width: 0; }
+#product-grid .product-info h3 { overflow-wrap: anywhere; }
+#product-grid .add-button:focus-visible,
+.fc-category:focus-visible,
+.fc-search:focus-visible,
+.fc-sort:focus-visible {
+  outline: 3px solid rgba(231, 173, 87, .72);
+  outline-offset: 3px;
+}
+
+/* Account / order section visual consistency */
+#fc-customer-orders-v7 {
+  background: var(--fc18-paper);
+}
+#fc-customer-orders-v7 .fc-orders-heading h2,
+#fc-customer-orders-v7 .fc-orders-toolbar h3 {
+  color: var(--fc18-forest);
+}
+
+/* Cart drawer */
+.cart-overlay { backdrop-filter: blur(4px); }
+.cart-panel { border-left: 1px solid rgba(18, 59, 43, .1); }
+#checkout-button { min-height: 48px; font-weight: 800; }
+
+/* Footer finish */
+.footer { background: linear-gradient(135deg, #0B2B1F, #123B2B); }
+.footer-bottom { line-height: 1.7; }
+
+/* Reduced-motion and responsive safeguards */
+@media (max-width: 700px) {
+  html { scroll-padding-top: 90px; }
+  .hero { overflow: hidden; }
+  .hero-content { max-width: 100%; }
+  .fc18-brandline { margin-bottom: 14px; font-size: 9px; }
+  .section-heading { width: 100%; }
+  .product-caption { line-height: 1.6; }
+  #product-grid .product-card { border-radius: 16px; }
+  #fc-customer-orders-v7 { padding-top: 56px; padding-bottom: 56px; }
+}
+
+@media (max-width: 380px) {
+  .fc18-brandline { letter-spacing: .11em; }
+  #product-grid .product-info h3 { overflow-wrap: break-word; }
+}
+
+@media (hover: none) {
+  #product-grid .product-card:hover { transform: none; }
+  .category-card:hover img { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
