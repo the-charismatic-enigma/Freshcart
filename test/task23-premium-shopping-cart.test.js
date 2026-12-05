@@ -26,7 +26,7 @@ test("cart totals and quantities are calculated from the current cart entries", 
 });
 
 test("cart provides clear per-product details, stock messaging, quantity controls and removal", () => {
-    for (const token of ["fc23-cart-category", "fc23-cart-name", "fc23-cart-unit", "fc23-stock", "fc23-line-total", "data-action=\\"minus\\"", "data-action=\\"plus\\"", "data-fc23-remove"]) {
+    for (const token of ["fc23-cart-category", "fc23-cart-name", "fc23-cart-unit", "fc23-stock", "fc23-line-total", 'data-action="minus"', 'data-action="plus"', "data-fc23-remove"]) {
         assert.ok(script.includes(token), token + " is present");
     }
     assert.match(script, /Only " \+ available \+ " left/);
