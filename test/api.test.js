@@ -234,6 +234,8 @@ test("FreshCart API and catalogue integration", async t => {
             assert.match(await stylesheet.text(), /product-card/);
         });
 
+        let otherCustomerToken;
+
         await t.test("registration validates input and prevents duplicate accounts", async () => {
             const invalid = await api(baseUrl, "/api/auth/register", {
                 method: "POST",
@@ -263,6 +265,17 @@ test("FreshCart API and catalogue integration", async t => {
                 })
             });
             assert.equal(duplicate.response.status, 409);
+
+            const second = await api(baseUrl, "/api/auth/register", {
+                method: "POST",
+                body: JSON.stringify({
+                    name: "Second CI",
+                    email: "freshcart-address-owner@example.test",
+                    password: "FreshCartTest!2026"
+                })
+            });
+            assert.equal(second.response.status, 201);
+            otherCustomerToken = second.body.token;
         });
 
         let token;
@@ -424,15 +437,7 @@ test("FreshCart API and catalogue integration", async t => {
             assert.equal(Number(list.body.addresses[0].id), Number(secondId));
             assert.equal(Number(list.body.addresses[0].is_default), 1);
 
-            const otherRegistration = await api(baseUrl, "/api/auth/register", {
-                method: "POST",
-                body: JSON.stringify({
-                    name: "Second CI", email: "freshcart-address-owner@example.test",
-                    password: "FreshCartTest!2026"
-                })
-            });
-            assert.equal(otherRegistration.response.status, 201);
-            const otherHeaders = { Authorization: "Bearer " + otherRegistration.body.token };
+            const otherHeaders = { Authorization: "Bearer " + otherCustomerToken };
             const privateList = await api(baseUrl, "/api/customer/addresses", { headers: otherHeaders });
             assert.equal(privateList.response.status, 200);
             assert.equal(privateList.body.addresses.length, 0);
