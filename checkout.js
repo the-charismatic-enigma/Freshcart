@@ -187,7 +187,7 @@ function preparePaymentDemo() {
         }
     });
 
-    const heading = checkoutForm.querySelector(".section-heading p");
+    const heading = checkoutForm.querySelector(".payment-section .section-heading p");
     if (heading) {
         heading.textContent =
             "Payment is not processed in this demonstration.";
