@@ -193,11 +193,23 @@
         }
     }
 
+    openButton.setAttribute("aria-controls", "fc-account-v9");
+    openButton.setAttribute("aria-expanded", "false");
+    panel.setAttribute("aria-hidden", "true");
+
+    function setManagerOpen(isOpen) {
+        panel.hidden = !isOpen;
+        panel.setAttribute("aria-hidden", String(!isOpen));
+        openButton.setAttribute("aria-expanded", String(isOpen));
+        document.body.classList.toggle("fc-address-manager-open", isOpen);
+    }
+
     openButton.addEventListener("click", async () => {
-        panel.hidden = !panel.hidden;
-        if (!panel.hidden) await loadAccount();
+        const shouldOpen = panel.hidden;
+        setManagerOpen(shouldOpen);
+        if (shouldOpen) await loadAccount();
     });
-    panel.querySelector(".fc-v9-close").addEventListener("click", () => { panel.hidden = true; });
+    panel.querySelector(".fc-v9-close").addEventListener("click", () => setManagerOpen(false));
 
     profileForm.addEventListener("submit", async event => {
         event.preventDefault();
