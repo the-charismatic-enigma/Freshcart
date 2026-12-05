@@ -3,6 +3,8 @@ const CACHE_NAME = "freshcart-app-shell-v2";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
+  "/checkout.html",
+  "/order-confirmation.html",
   "/freshcart-app-experience-v2.css",
   "/freshcart-app-experience-v2.js",
   "/freshcart-app-shell-v1.css",
@@ -10,6 +12,7 @@ const SHELL_ASSETS = [
   "/freshcart-app-manifest.webmanifest",
   "/favicon.svg"
 ];
+const APP_DOCUMENTS = new Set(["/", "/index.html", "/checkout.html", "/order-confirmation.html"]);
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -37,17 +40,22 @@ self.addEventListener("fetch", event => {
   if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(
       fetch(request).then(response => {
-        if (response && response.ok) {
+        if (response && response.ok && APP_DOCUMENTS.has(url.pathname)) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         }
         return response;
-      }).catch(async () => (await caches.match(request)) || (await caches.match("/index.html"))
+      }).catch(async () => {
+        const cached = await caches.match(request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (APP_DOCUMENTS.has(url.pathname)) return caches.match("/index.html");
+        return Response.error();
+      })
     );
     return;
   }
 
-  if (/\\.(?:css|js|svg|webmanifest|png|webp|woff2?)$/i.test(url.pathname)) {
+  if (/\.(?:css|js|svg|webmanifest|png|webp|woff2?)$/i.test(url.pathname)) {
     event.respondWith(
       caches.match(request, { ignoreSearch: true }).then(cached => {
         const update = fetch(request).then(response => {
