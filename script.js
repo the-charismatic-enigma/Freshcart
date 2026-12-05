@@ -433,6 +433,7 @@ function fcRenderSearchSuggestions(query) {
     const panel = $("#fc-search-suggestions"), input = $("#fc-search");
     if (!panel || !input) return;
     const matches = fcGetSearchSuggestions(query);
+    input.removeAttribute("aria-activedescendant");
     panel.replaceChildren();
     const heading = document.createElement("div");
     heading.className = "fc-suggestion-heading";
