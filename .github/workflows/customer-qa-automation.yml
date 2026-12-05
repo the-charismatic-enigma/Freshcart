@@ -49,6 +49,9 @@ jobs:
       - name: Verify premium product detail pages
         run: node scripts/qa-product-detail-pages.js
 
+      - name: Verify premium shopping cart accuracy and checkout review
+        run: node scripts/qa-shopping-cart.js
+
   live-mobile-lighthouse:
     name: Live mobile Lighthouse audit and diagnostics
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
