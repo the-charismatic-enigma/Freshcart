@@ -375,33 +375,92 @@ test("FreshCart API and catalogue integration", async t => {
             assert.match(source, /autocomplete="new-password"/);
         });
 
-        await t.test("customer address book validates and saves a default address", async () => {
+        await t.test("customer address book supports validation, full CRUD, default switching, and account isolation", async () => {
             const headers = { Authorization: "Bearer " + token };
             const invalid = await api(baseUrl, "/api/customer/addresses", {
-                method: "POST",
-                headers,
+                method: "POST", headers,
                 body: JSON.stringify({ recipient_name: "CI" })
             });
             assert.equal(invalid.response.status, 400);
 
-            const saved = await api(baseUrl, "/api/customer/addresses", {
-                method: "POST",
-                headers,
+            const first = await api(baseUrl, "/api/customer/addresses", {
+                method: "POST", headers,
                 body: JSON.stringify({
-                    label: "Home",
-                    recipient_name: "FreshCart CI",
-                    phone: "9876543210",
-                    pincode: "680001",
-                    line1: "123 Test Street",
-                    city: "Thrissur"
+                    label: "Home", recipient_name: "FreshCart CI", phone: "9876543210",
+                    pincode: "680001", line1: "123 Test Street", city: "Thrissur"
                 })
             });
-            assert.equal(saved.response.status, 201);
-            assert.equal(saved.body.address.is_default, 1);
+            assert.equal(first.response.status, 201);
+            assert.equal(first.body.address.is_default, 1);
+            const firstId = first.body.address.id;
 
-            const list = await api(baseUrl, "/api/customer/addresses", { headers });
+            const second = await api(baseUrl, "/api/customer/addresses", {
+                method: "POST", headers,
+                body: JSON.stringify({
+                    label: "Work", recipient_name: "FreshCart CI", phone: "9876543210",
+                    pincode: "680002", line1: "45 Sample Road", city: "Thrissur"
+                })
+            });
+            assert.equal(second.response.status, 201);
+            assert.equal(second.body.address.is_default, 0);
+            const secondId = second.body.address.id;
+
+            const edited = await api(baseUrl, "/api/customer/addresses/" + firstId, {
+                method: "PATCH", headers,
+                body: JSON.stringify({ label: "Parents' Home", line1: "123 Updated Test Street" })
+            });
+            assert.equal(edited.response.status, 200);
+            assert.equal(edited.body.address.label, "Parents' Home");
+            assert.equal(edited.body.address.line1, "123 Updated Test Street");
+
+            const switched = await api(baseUrl, "/api/customer/addresses/" + secondId + "/default", {
+                method: "PATCH", headers
+            });
+            assert.equal(switched.response.status, 200);
+            let list = await api(baseUrl, "/api/customer/addresses", { headers });
             assert.equal(list.response.status, 200);
+            assert.equal(list.body.addresses.length, 2);
+            assert.equal(list.body.addresses.filter(address => Number(address.is_default) === 1).length, 1);
+            assert.equal(Number(list.body.addresses[0].id), Number(secondId));
+            assert.equal(Number(list.body.addresses[0].is_default), 1);
+
+            const otherRegistration = await api(baseUrl, "/api/auth/register", {
+                method: "POST",
+                body: JSON.stringify({
+                    name: "Second CI", email: "freshcart-address-owner@example.test",
+                    password: "FreshCartTest!2026"
+                })
+            });
+            assert.equal(otherRegistration.response.status, 201);
+            const otherHeaders = { Authorization: "Bearer " + otherRegistration.body.token };
+            const privateList = await api(baseUrl, "/api/customer/addresses", { headers: otherHeaders });
+            assert.equal(privateList.response.status, 200);
+            assert.equal(privateList.body.addresses.length, 0);
+            const forbiddenEdit = await api(baseUrl, "/api/customer/addresses/" + firstId, {
+                method: "PATCH", headers: otherHeaders,
+                body: JSON.stringify({ label: "Not mine" })
+            });
+            assert.equal(forbiddenEdit.response.status, 404);
+            const forbiddenDelete = await api(baseUrl, "/api/customer/addresses/" + firstId, {
+                method: "DELETE", headers: otherHeaders
+            });
+            assert.equal(forbiddenDelete.response.status, 404);
+
+            const deleted = await api(baseUrl, "/api/customer/addresses/" + firstId, {
+                method: "DELETE", headers
+            });
+            assert.equal(deleted.response.status, 200);
+            list = await api(baseUrl, "/api/customer/addresses", { headers });
             assert.equal(list.body.addresses.length, 1);
+            assert.equal(Number(list.body.addresses[0].id), Number(secondId));
+            assert.equal(Number(list.body.addresses[0].is_default), 1);
+
+            const deleteDefault = await api(baseUrl, "/api/customer/addresses/" + secondId, {
+                method: "DELETE", headers
+            });
+            assert.equal(deleteDefault.response.status, 200);
+            list = await api(baseUrl, "/api/customer/addresses", { headers });
+            assert.equal(list.body.addresses.length, 0);
         });
 
         await t.test("orders require authentication and valid delivery details", async () => {
