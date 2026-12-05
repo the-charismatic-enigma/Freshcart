@@ -19,7 +19,21 @@ const makeAccountPanel=()=>{
   const action=b.dataset.action;
   if(action==="back"){closeAccount();return;}
   if(action==="orders"){closeAccount();goTo("#fc-customer-orders-v8");}
-  if(action==="profile"){closeAccount();const t=$("#fc-auth-signed")||$("#fc-auth-guest")||$("#fc-auth");if(t)goToElement(t,"center");else{const a=$("#fc-account-v8-open");if(a)a.click();}}
+  if(action==="profile"){
+   closeAccount();
+   // Open the real account dialog. If the customer is already signed in,
+   // take them straight into the profile and saved-address manager.
+   const accountTrigger=$(".fc-auth-button");
+   if(accountTrigger){
+    accountTrigger.click();
+    const signed=$("#fc-auth-signed");
+    const manager=$("#fc-account-v9-open")||$("#fc-account-v8-open");
+    if(signed&&signed.style.display==="block"&&manager)manager.click();
+   }else{
+    const manager=$("#fc-account-v9-open")||$("#fc-account-v8-open");
+    if(manager)manager.click();
+   }
+  }
   if(action==="orbit"){closeAccount();const t=$("#fc-orbit-fab");if(t)t.click();else window.dispatchEvent(new CustomEvent("freshcart:open-orbit"));}
   if(action==="plan"){closeAccount();const t=$(".fc-p3-fab");if(t)t.click();else window.dispatchEvent(new CustomEvent("freshcart:open-plan"));}
  });
