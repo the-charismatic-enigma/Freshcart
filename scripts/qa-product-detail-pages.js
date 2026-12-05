@@ -76,6 +76,7 @@ async function main() {
         await installCatalogueRoute(page);
 
         await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+        await page.locator('.fc-app-nav-item[data-dest="shop"]').click();
         const card = page.locator('.product-card[data-product-detail="1"]');
         await card.waitFor({ state: "visible" });
         await card.click();
