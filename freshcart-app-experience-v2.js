@@ -79,11 +79,14 @@
     if (ordersBack) setScreen("shop");
   }, true);
 
+  // Back and Orders change the app screen here. Profile, ORBIT and Fresh Plan
+  // are handled by the account panel's own listener; intercepting them here
+  // used to force the app back to Home before their actions could run.
   document.addEventListener("click", event => {
     const action = event.target.closest("#fc-app-account [data-action]");
     if (!action) return;
     if (action.dataset.action === "orders") setScreen("orders");
-    if (["back", "profile", "orbit", "plan"].includes(action.dataset.action)) setScreen("home");
+    if (action.dataset.action === "back") setScreen("home");
   }, true);
 
   if (window.location.hash === "#my-orders" || window.location.hash === "#fc-customer-orders-v8") {
