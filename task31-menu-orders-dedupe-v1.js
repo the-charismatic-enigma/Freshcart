@@ -6,7 +6,7 @@
   nav.dataset.fcOrdersDedupeReady = "true";
 
   const isOrdersLink = link =>
-    (link.textContent || "").replace(/\\s+/g, " ").trim().toLowerCase() === "my orders";
+    (link.textContent || "").replace(/\s+/g, " ").trim().toLowerCase() === "my orders";
 
   const deduplicate = () => {
     const links = Array.from(nav.querySelectorAll("a")).filter(isOrdersLink);
