@@ -3,69 +3,95 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0b2b1f">
+<meta name="theme-color" content="#102d22">
 <link rel="manifest" href="/freshcart-app-manifest.webmanifest">
-<title>Demo Checkout | FreshCart</title>
-<meta name="description" content="Complete a sample FreshCart demonstration checkout. No real payment or fulfilment takes place.">
+<title>Checkout | FreshCart</title>
+<meta name="description" content="Review your FreshCart demo order and delivery details. No real payment or fulfilment takes place.">
 <meta name="robots" content="noindex,nofollow">
-<link rel="stylesheet" href="checkout.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="checkout.css?v=20261205-task25-premium-v1">
 <link rel="stylesheet" href="checkout-addresses-v9.css?v=20261205-task24-address-v1">
 <link rel="stylesheet" href="responsive-v13.css?v=20261127-13">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="ui-states-v15.css?v=20261127-15">
+<link rel="stylesheet" href="ui-states-v15.css?v=20261127-15">
 <link rel="stylesheet" href="freshcart-app-experience-v2.css?v=20261205-app-v2">
 </head>
-<body class="fc-app-flow-page">
+<body class="fc-app-flow-page fc-checkout-premium">
 <header class="checkout-header">
-<a href="index.html" class="brand">Fresh<span>Cart.</span></a>
-<a href="index.html" class="back-link">← Continue shopping</a>
+  <a href="index.html" class="brand" aria-label="FreshCart home">Fresh<span>Cart.</span></a>
+  <div class="checkout-header-center"><span class="header-lock">✦</span><span>SECURE CHECKOUT</span></div>
+  <a href="index.html#products" class="back-link"><span aria-hidden="true">←</span> Continue shopping</a>
 </header>
 <main class="checkout-container">
-<section class="checkout-main">
-<div class="page-heading">
-<span class="eyebrow">ALMOST THERE</span>
-<h1>Complete your order.</h1>
-<p>Freshness is just a few steps away.</p>
-</div>
-<form id="checkout-form">
-<section class="checkout-section">
-<div class="section-heading"><span class="step-number">01</span><div><h2>Delivery details</h2><p>Where should we deliver your order?</p></div></div>
-<div class="fc-saved-addresses-v8" id="fc-saved-addresses-v9">
-<label for="fc-saved-address-select-v9">Use a saved delivery address
-<select id="fc-saved-address-select-v9">
-<option value="">Enter a new address manually</option>
-</select>
-</label>
-<p id="fc-saved-address-note-v9">Loading your saved addresses...</p>
-</div><div class="form-grid">
-<label class="full-width">Full name<input type="text" id="customer-name" placeholder="Enter your name" required></label>
-<label>Phone number<input type="tel" id="customer-phone" placeholder="10-digit number" pattern="[0-9]{10}" maxlength="10" required></label>
-<label>PIN code<input type="text" id="customer-pincode" placeholder="PIN code" pattern="[0-9]{6}" maxlength="6" required></label>
-<label class="full-width">House / Street / Area<textarea id="customer-address" rows="3" placeholder="Enter your delivery address" required></textarea></label>
-<label class="full-width">City / Town<input type="text" id="customer-city" placeholder="Enter your city" required></label>
-</div>
-</section>
-<section class="checkout-section">
-<div class="section-heading"><span class="step-number">02</span><div><h2>Payment method</h2><p>Choose a demo payment option.</p></div></div>
-<label class="payment-option"><input type="radio" name="payment" value="Cash on Delivery" checked><span class="payment-icon">💵</span><span class="payment-copy"><strong>Cash on Delivery</strong><small>Pay when your order arrives</small></span></label>
-<label class="payment-option"><input type="radio" name="payment" value="UPI Demo"><span class="payment-icon">📱</span><span class="payment-copy"><strong>UPI Payment</strong><small>Demo selection only — no payment processed</small></span></label>
-</section>
-<button type="submit" class="place-order-button">Place demo order →</button>
-<p class="demo-note">Demonstration only. No real payment or order will be created.</p>
-</form>
-</section>
-<aside class="order-card">
-<div class="order-card-heading"><h2>Your order</h2><span id="item-count">0 items</span></div>
-<div id="checkout-items"></div>
-<div class="summary-lines">
-<div><span>Subtotal</span><strong id="checkout-subtotal">₹0</strong></div>
-<div><span>Delivery</span><strong>FREE</strong></div>
-<div class="grand-total"><span>Total</span><strong id="checkout-total">₹0</strong></div>
-</div>
-<div class="secure-note">🌿 Carefully packed. Freshly delivered.</div>
-</aside>
+  <section class="checkout-main">
+    <div class="page-heading">
+      <span class="eyebrow">YOUR FRESH FINDS ARE ALMOST HOME</span>
+      <h1>One last step<span>.</span></h1>
+      <p>Review your details, then place your FreshCart demo order.</p>
+    </div>
+    <nav class="checkout-progress" aria-label="Checkout progress">
+      <div class="progress-step is-active"><span class="progress-index">1</span><span><strong>Delivery</strong><small>Where it goes</small></span></div>
+      <span class="progress-connector" aria-hidden="true"></span>
+      <div class="progress-step is-current"><span class="progress-index">2</span><span><strong>Review & place</strong><small>Final confirmation</small></span></div>
+    </nav>
+    <form id="checkout-form" novalidate>
+      <section class="checkout-section" aria-labelledby="delivery-heading">
+        <div class="section-heading">
+          <span class="step-number">01</span>
+          <div><h2 id="delivery-heading">Delivery details</h2><p>Make sure we know exactly where to bring the good stuff.</p></div>
+          <span class="section-status">REQUIRED</span>
+        </div>
+        <div class="fc-saved-addresses-v8" id="fc-saved-addresses-v9">
+          <label for="fc-saved-address-select-v9">Saved addresses
+            <select id="fc-saved-address-select-v9"><option value="">Enter a new address manually</option></select>
+          </label>
+          <p id="fc-saved-address-note-v9">Loading your saved addresses...</p>
+        </div>
+        <div class="form-grid">
+          <label class="full-width">Full name<input type="text" id="customer-name" autocomplete="name" placeholder="Name of the recipient" minlength="2" maxlength="80" required></label>
+          <label>Phone number<input type="tel" id="customer-phone" autocomplete="tel" inputmode="numeric" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required></label>
+          <label>PIN code<input type="text" id="customer-pincode" autocomplete="postal-code" inputmode="numeric" placeholder="6-digit PIN code" pattern="[0-9]{6}" maxlength="6" required></label>
+          <label class="full-width">House, street & area<textarea id="customer-address" autocomplete="street-address" rows="3" minlength="5" maxlength="180" placeholder="House name, street, landmark..." required></textarea></label>
+          <label class="full-width">City / town<input type="text" id="customer-city" autocomplete="address-level2" placeholder="Your city or town" minlength="2" maxlength="80" required></label>
+        </div>
+        <div class="delivery-assurance"><span>⌖</span><p><strong>Delivery address check</strong><small>Please review the phone number and PIN code before placing your order.</small></p></div>
+      </section>
+      <section class="checkout-section payment-section" aria-labelledby="payment-heading">
+        <div class="section-heading">
+          <span class="step-number">02</span>
+          <div><h2 id="payment-heading">Payment</h2><p>A transparent demo checkout, with no payment collection.</p></div>
+          <span class="section-status">DEMO</span>
+        </div>
+        <label class="payment-option">
+          <input type="radio" name="payment" value="Cash on Delivery" checked>
+          <span class="payment-icon">₹</span>
+          <span class="payment-copy"><strong>Cash on Delivery</strong><small>Demo selection only · no money is collected</small></span>
+          <span class="payment-selected" aria-hidden="true">✓</span>
+        </label>
+      </section>
+      <div id="checkout-message-slot" aria-live="polite"></div>
+      <button type="submit" class="place-order-button"><span class="button-label">Place demo order</span><span class="button-arrow" aria-hidden="true">→</span></button>
+      <p class="demo-note"><span>ⓘ</span> Demo only. No real payment, dispatch or fulfilment takes place.</p>
+    </form>
+  </section>
+  <aside class="order-card" aria-labelledby="order-summary-heading">
+    <div class="order-card-topline"><span>YOUR SELECTION</span><span class="summary-live"><i></i> LIVE SUMMARY</span></div>
+    <div class="order-card-heading"><div><h2 id="order-summary-heading">Order summary</h2><p>A little goodness in every bag.</p></div><span id="item-count">0 items</span></div>
+    <div id="checkout-items" aria-live="polite"></div>
+    <div class="summary-divider"></div>
+    <div class="summary-lines">
+      <div><span>Subtotal</span><strong id="checkout-subtotal">₹0</strong></div>
+      <div><span>Delivery fee</span><strong class="free-delivery">FREE</strong></div>
+      <div class="grand-total"><span>Total</span><strong id="checkout-total">₹0</strong></div>
+    </div>
+    <div class="summary-footnote">Final prices and stock are verified securely when you place the order.</div>
+    <div class="secure-note"><span class="secure-leaf">✦</span><span><strong>Freshness, thoughtfully packed.</strong><small>Your demo order stays linked to your account.</small></span></div>
+    <a class="summary-edit-link" href="index.html#products">← Edit your bag</a>
+  </aside>
 </main>
-<script src="checkout.js"></script>
+<footer class="checkout-footer"><span>Fresh<span>Cart.</span></span><small>A fresh way to shop · Demonstration experience</small></footer>
+<script src="checkout.js?v=20261205-task25-premium-v1"></script>
 <script src="checkout-addresses-v9.js?v=20261205-task24-address-v1"></script>
 </body>
 </html>
