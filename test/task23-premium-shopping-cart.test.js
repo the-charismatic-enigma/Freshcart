@@ -23,6 +23,8 @@ test("cart totals and quantities are calculated from the current cart entries", 
     assert.match(script, /new Intl\.NumberFormat\("en-IN"/);
     assert.match(script, /cartTotal\.textContent = money\(subtotal\)/);
     assert.match(script, /cartCount\.textContent = String\(units\)/);
+    assert.match(script, /subtotalLabel\.textContent = "Subtotal"/);
+    assert.match(script, /reduce quantity/);
 });
 
 test("cart provides clear per-product details, stock messaging, quantity controls and removal", () => {
