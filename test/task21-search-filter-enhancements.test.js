@@ -13,10 +13,11 @@ test("smart product search supports synonyms, accents and multi-term matching", 
     const items = [
         { id: 1, name: "Fresh Spinach", category: "Healthy Greens", price: 40, stock: 4 },
         { id: 2, name: "Sweet Oranges", category: "Citrus", price: 90, stock: 6 },
-        { id: 3, name: "Green Apples", category: "Apples", price: 120, stock: 5 }
+        { id: 3, name: "Green Apples", category: "Apples", price: 120, stock: 5 },
+        { id: 4, name: "Carrots", category: "Vegetables", price: 55, stock: 9 }
     ];
     assert.deepEqual(filters.filterProducts(items, { searchTerm: "leafy" }).map(item => item.id), [1]);
-    assert.deepEqual(filters.filterProducts(items, { searchTerm: "veg" }).map(item => item.id), []);
+    assert.deepEqual(filters.filterProducts(items, { searchTerm: "veg" }).map(item => item.id), [4]);
     assert.deepEqual(filters.filterProducts(items, { searchTerm: "orange citrus" }).map(item => item.id), [2]);
     assert.deepEqual(filters.filterProducts(items, { sortMode: "name-desc" }).map(item => item.name), ["Sweet Oranges", "Green Apples", "Fresh Spinach"]);
 });
