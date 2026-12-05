@@ -46,8 +46,8 @@ test("premium toolbar stylesheet is loaded after the existing visual system", ()
 });
 
 test("toolbar layout adapts to phone widths and reduced-motion preferences", () => {
-    assert.match(css, /@media \(max-width: 900px\)/);
-    assert.match(css, /@media \(max-width: 600px\)/);
-    assert.match(css, /@media \(max-width: 370px\)/);
+    assert.ok(css.includes("@media (max-width:900px)"));
+    assert.ok(css.includes("@media (max-width:600px)"));
+    assert.ok(css.includes("@media (max-width:370px)"));
     assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
