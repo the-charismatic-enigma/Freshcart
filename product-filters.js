@@ -12,7 +12,7 @@
     const searchSynonyms = {
         veg: ["vegetable", "vegetables"], veggies: ["vegetable", "vegetables"],
         vegetable: ["vegetable", "vegetables"], vegetables: ["vegetable", "vegetables"],
-        fruit: ["fruit", "fruits"], fruits: ["fruit", "fruits"],
+        fruit: ["fruit", "fruits", "berries", "citrus", "exotic", "apples", "tropical"], fruits: ["fruit", "fruits", "berries", "citrus", "exotic", "apples", "tropical"],
         berry: ["berry", "berries"], berries: ["berry", "berries"],
         orange: ["orange", "citrus"], oranges: ["orange", "citrus"],
         greens: ["green", "greens", "leafy"], leafy: ["leafy", "greens", "green"]
