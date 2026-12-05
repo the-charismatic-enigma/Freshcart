@@ -49,3 +49,6 @@
 .fc-v9-form-actions button{flex:1}
 @media(max-width:420px){.fc-v9-fields{grid-template-columns:1fr}.fc-v9-wide{grid-column:auto}.fc-account-v9{max-height:68vh}.fc-v9-address-details{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.fc-account-v9-open,.fc-account-v9 input{transition:none}}
+
+/* Temporarily dismiss app navigation while the profile and address manager is open. */
+body.fc-app-shell.fc-address-manager-open .fc-app-bottom-nav{display:none!important}
