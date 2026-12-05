@@ -403,80 +403,297 @@ function fcSyncSearchClear() {
     const clear = $("#fc-search-clear");
     if (clear) clear.hidden = !input || !input.value;
 }
-
+let fcSearchSuggestionIndex = -1;
+function fcCloseSearchSuggestions() {
+    const panel = $("#fc-search-suggestions"), input = $("#fc-search");
+    if (panel) {
+        panel.hidden = true;
+        panel.querySelectorAll("[data-suggestion-index]").forEach(option => {
+            option.classList.remove("is-active");
+            option.setAttribute("aria-selected", "false");
+        });
+    }
+    if (input) {
+        input.setAttribute("aria-expanded", "false");
+        input.removeAttribute("aria-activedescendant");
+    }
+    fcSearchSuggestionIndex = -1;
+}
+function fcGetSearchSuggestions(query) {
+    const clean = String(query || "").trim();
+    if (!clean) {
+        return [...products].sort((a, b) => {
+            const rank = value => ({ BESTSELLER: 0, POPULAR: 1, "FRESH PICK": 2 }[String(value.tag || "").toUpperCase()] ?? 3);
+            return rank(a) - rank(b) || String(a.name).localeCompare(String(b.name));
+        }).slice(0, 5);
+    }
+    return window.FreshCartProductFilters.filterProducts(products, { searchTerm: clean }).slice(0, 6);
+}
+function fcRenderSearchSuggestions(query) {
+    const panel = $("#fc-search-suggestions"), input = $("#fc-search");
+    if (!panel || !input) return;
+    const matches = fcGetSearchSuggestions(query);
+    input.removeAttribute("aria-activedescendant");
+    panel.replaceChildren();
+    const heading = document.createElement("div");
+    heading.className = "fc-suggestion-heading";
+    heading.textContent = String(query || "").trim() ? "MATCHING PRODUCTS" : "POPULAR PICKS";
+    panel.appendChild(heading);
+    if (!matches.length) {
+        const empty = document.createElement("p");
+        empty.className = "fc-suggestion-empty";
+        empty.textContent = "No close matches yet. Try a product name or category.";
+        panel.appendChild(empty);
+    } else {
+        matches.forEach((product, index) => {
+            const option = document.createElement("button");
+            option.type = "button";
+            option.className = "fc-search-suggestion";
+            option.setAttribute("role", "option");
+            option.setAttribute("aria-selected", "false");
+            option.dataset.suggestionIndex = String(index);
+            option.id = "fc-search-option-" + index;
+            option.dataset.productId = String(product.id);
+            const copy = document.createElement("span");
+            copy.className = "fc-suggestion-copy";
+            const name = document.createElement("strong");
+            name.textContent = String(product.name || "Product");
+            const meta = document.createElement("small");
+            meta.textContent = [product.category, product.unit].filter(Boolean).join(" · ");
+            copy.append(name, meta);
+            const price = document.createElement("span");
+            price.className = "fc-suggestion-price";
+            price.textContent = formatPrice(Number(product.price) || 0);
+            option.append(copy, price);
+            panel.appendChild(option);
+        });
+    }
+    panel.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    fcSearchSuggestionIndex = -1;
+}
+function fcSetSearchSuggestionActive(nextIndex) {
+    const panel = $("#fc-search-suggestions");
+    if (!panel) return;
+    const options = [...panel.querySelectorAll("[data-suggestion-index]")];
+    if (!options.length) return;
+    fcSearchSuggestionIndex = (nextIndex + options.length) % options.length;
+    options.forEach((option, index) => {
+        const active = index === fcSearchSuggestionIndex;
+        option.classList.toggle("is-active", active);
+        option.setAttribute("aria-selected", String(active));
+    });
+    options[fcSearchSuggestionIndex].scrollIntoView({ block: "nearest" });
+}
+function fcChooseSearchSuggestion(productId) {
+    const product = products.find(item => Number(item.id) === Number(productId));
+    if (!product) return;
+    const input = $("#fc-search");
+    input.value = String(product.name || "");
+    searchTerm = input.value.trim().toLowerCase();
+    document.body.classList.toggle("fc-product-search-active", Boolean(searchTerm));
+    fcSyncSearchClear();
+    fcCloseSearchSuggestions();
+    displayProducts();
+}
+function fcSetFilterPanelOpen(open) {
+    const panel = $("#fc-filter-panel"), toggle = $("#fc-filter-toggle"), backdrop = $("#fc-filter-backdrop");
+    if (!panel || !toggle) return;
+    const isMobile = window.matchMedia("(max-width: 600px)").matches;
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    document.body.classList.toggle("fc-filters-open", Boolean(open && isMobile));
+    if (backdrop) backdrop.hidden = !open || !isMobile;
+    if (isMobile && open) {
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-modal", "true");
+        const first = panel.querySelector("select, input, button");
+        if (first) first.focus();
+    } else {
+        panel.setAttribute("role", "region");
+        panel.removeAttribute("aria-modal");
+        if (!open && isMobile) toggle.focus();
+    }
+}
+function fcRenderActiveFilterChips() {
+    const container = $("#fc-active-filters");
+    if (!container) return;
+    container.replaceChildren();
+    const active = [];
+    if (searchTerm) active.push({ key: "search", label: "Search: " + $("#fc-search").value.trim() });
+    if (activeCategory !== "All") active.push({ key: "category", label: activeCategory });
+    if (minPrice !== "" || maxPrice !== "") active.push({
+        key: "price", label: "Price: " + (minPrice !== "" ? "₹" + minPrice : "₹0") + " – " + (maxPrice !== "" ? "₹" + maxPrice : "Any")
+    });
+    if (stockFilter !== "all") active.push({ key: "stock", label: stockFilter === "in" ? "In stock" : "Out of stock" });
+    if (tagFilter !== "all") active.push({ key: "tag", label: String(tagFilter).replace(/\b\w/g, letter => letter.toUpperCase()) });
+    if (sortMode !== "featured") active.push({ key: "sort", label: "Sort: " + ({
+        low: "Price low to high", high: "Price high to low", name: "Name A–Z", "name-desc": "Name Z–A"
+    }[sortMode] || sortMode) });
+    container.hidden = active.length === 0;
+    if (!active.length) return;
+    const label = document.createElement("span");
+    label.className = "fc-active-label";
+    label.textContent = "APPLIED";
+    container.appendChild(label);
+    active.forEach(item => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "fc-active-chip";
+        chip.dataset.clearFilter = item.key;
+        chip.setAttribute("aria-label", "Remove " + item.label + " filter");
+        const text = document.createElement("span");
+        text.textContent = item.label;
+        const close = document.createElement("span");
+        close.setAttribute("aria-hidden", "true");
+        close.textContent = "×";
+        chip.append(text, close);
+        container.appendChild(chip);
+    });
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "fc-active-clear";
+    clear.textContent = "Clear all";
+    clear.addEventListener("click", resetProductFilters);
+    container.appendChild(clear);
+}
+function fcClearSingleFilter(key) {
+    if (key === "search") {
+        searchTerm = ""; $("#fc-search").value = "";
+        document.body.classList.remove("fc-product-search-active"); fcSyncSearchClear();
+    } else if (key === "category") {
+        activeCategory = "All"; fcRefreshCategoryButtons();
+    } else if (key === "price") {
+        minPrice = ""; maxPrice = ""; $("#fc-min-price").value = ""; $("#fc-max-price").value = "";
+    } else if (key === "stock") {
+        stockFilter = "all"; $("#fc-stock-filter").value = "all";
+    } else if (key === "tag") {
+        tagFilter = "all"; $("#fc-tag-filter").value = "all";
+    } else if (key === "sort") {
+        sortMode = "featured"; $("#fc-sort").value = "featured";
+    }
+    if (key === "category") document.querySelectorAll("#fc-categories .fc-category").forEach(item => {
+        const active = item.dataset.category === "All";
+        item.classList.toggle("active", active); item.setAttribute("aria-pressed", String(active));
+    });
+    displayProducts();
+}
+function fcApplyPricePreset(preset) {
+    const ranges = { under100: ["", "100"], "100to250": ["100", "250"], "250to500": ["250", "500"], over500: ["500", ""] };
+    const range = ranges[preset];
+    if (!range) return;
+    minPrice = range[0]; maxPrice = range[1];
+    $("#fc-min-price").value = minPrice; $("#fc-max-price").value = maxPrice;
+    fcValidatePriceRange(); displayProducts();
+}
+function fcValidatePriceRange() {
+    const min = $("#fc-min-price"), max = $("#fc-max-price"), error = $("#fc-price-error");
+    const invalid = minPrice !== "" && maxPrice !== "" && Number(minPrice) > Number(maxPrice);
+    [min, max].forEach(input => input && input.setAttribute("aria-invalid", String(invalid)));
+    if (error) {
+        error.hidden = !invalid;
+        error.textContent = invalid ? "Minimum price must not exceed maximum price." : "";
+    }
+    return !invalid;
+}
 function installToolbar() {
     if ($("#freshcart-toolbar")) return;
     const toolbar = document.createElement("section");
-    toolbar.id = "freshcart-toolbar";
-    toolbar.className = "fc-toolbar";
+    toolbar.id = "freshcart-toolbar"; toolbar.className = "fc-toolbar";
     toolbar.setAttribute("aria-label", "Product discovery and filters");
     toolbar.innerHTML =
-        '<div class="fc-toolbar-top">' +
-            '<div class="fc-search-block">' +
-                '<label class="fc-search-shell" for="fc-search">' +
-                    '<span class="fc-search-icon" aria-hidden="true">⌕</span>' +
-                    '<input class="fc-search" id="fc-search" type="search" placeholder="Search fruits, vegetables and more…" aria-label="Search products, categories or tags" autocomplete="off" enterkeyhint="search">' +
-                    '<button class="fc-search-clear" id="fc-search-clear" type="button" aria-label="Clear search" hidden>×</button>' +
-                    '<span class="fc-search-hint" aria-hidden="true">SEARCH</span>' +
-                '</label>' +
-                '<p class="fc-search-caption">Find something fresh for today.</p>' +
-            '</div>' +
-            '<span class="fc-catalogue-mark"><span aria-hidden="true">✦</span> FRESH PICKS, EVERY DAY</span>' +
-        '</div>' +
-        '<div class="fc-toolbar-actions">' +
-            '<div class="fc-category-block"><span class="fc-toolbar-label">Browse categories</span>' +
-                '<div class="fc-categories" id="fc-categories" role="group" aria-label="Filter products by category"></div></div>' +
+        '<div class="fc-toolbar-top"><div class="fc-search-block">' +
+            '<label class="fc-search-shell" for="fc-search"><span class="fc-search-icon" aria-hidden="true">⌕</span>' +
+            '<input class="fc-search" id="fc-search" type="search" placeholder="Search products, categories and more…" aria-label="Search products, categories or tags" autocomplete="off" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-controls="fc-search-suggestions" aria-expanded="false">' +
+            '<button class="fc-search-clear" id="fc-search-clear" type="button" aria-label="Clear search" hidden>×</button><span class="fc-search-hint" aria-hidden="true">SEARCH</span></label>' +
+            '<div class="fc-search-suggestions" id="fc-search-suggestions" role="listbox" aria-label="Product search suggestions" hidden></div>' +
+            '<p class="fc-search-caption">Instant results · Explore by product, category or collection.</p></div>' +
+            '<span class="fc-catalogue-mark"><span aria-hidden="true">✦</span> FRESH PICKS, EVERY DAY</span></div>' +
+        '<div class="fc-toolbar-actions"><div class="fc-category-block"><span class="fc-toolbar-label">Browse categories</span>' +
+            '<div class="fc-categories" id="fc-categories" role="group" aria-label="Filter products by category"></div></div>' +
             '<button type="button" class="fc-filter-toggle" id="fc-filter-toggle" aria-expanded="false" aria-controls="fc-filter-panel">' +
-                '<span class="fc-filter-icon" aria-hidden="true">☷</span><span>Filters & sort</span><span class="fc-filter-count" id="fc-filter-count" hidden>0</span><span class="fc-filter-chevron" aria-hidden="true">⌄</span>' +
-            '</button>' +
-        '</div>' +
-        '<section class="fc-filter-panel" id="fc-filter-panel" aria-labelledby="fc-filter-title" hidden>' +
+            '<span class="fc-filter-icon" aria-hidden="true">☷</span><span>Filters & sort</span><span class="fc-filter-count" id="fc-filter-count" hidden>0</span><span class="fc-filter-chevron" aria-hidden="true">⌄</span></button></div>' +
+        '<div class="fc-active-filters" id="fc-active-filters" aria-label="Applied filters" hidden></div>' +
+        '<button type="button" class="fc-filter-backdrop" id="fc-filter-backdrop" aria-label="Close filters" hidden></button>' +
+        '<section class="fc-filter-panel" id="fc-filter-panel" aria-labelledby="fc-filter-title" role="region" hidden>' +
             '<div class="fc-filter-panel-head"><div><span class="fc-filter-kicker">PERSONALISE YOUR PICKS</span><h3 id="fc-filter-title">Refine your results</h3><p>Fine-tune the catalogue to find exactly what you need.</p></div>' +
-                '<button type="button" class="fc-clear-filters" id="fc-clear-filters">↺ <span>Clear all</span></button></div>' +
+            '<div class="fc-filter-head-actions"><button type="button" class="fc-clear-filters" id="fc-clear-filters">↺ <span>Clear all</span></button><button type="button" class="fc-filter-close" id="fc-filter-close" aria-label="Close filters">×</button></div></div>' +
             '<div class="fc-filter-row" role="group" aria-label="Product filters and sorting">' +
-                '<label class="fc-filter-field" for="fc-sort"><span class="fc-filter-label">Sort by</span><select class="fc-sort" id="fc-sort">' +
-                    '<option value="featured">Recommended</option><option value="low">Price: Low to High</option>' +
-                    '<option value="high">Price: High to Low</option><option value="name">Name: A to Z</option>' +
-                '</select></label>' +
-                '<div class="fc-filter-field fc-price-field"><span class="fc-filter-label">Price range <small>(₹)</small></span>' +
-                    '<div class="fc-price-fields">' +
-                        '<label class="fc-price-input"><span class="sr-only">Minimum price</span><span aria-hidden="true">₹</span><input id="fc-min-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Min" aria-label="Minimum price"></label>' +
-                        '<span class="fc-price-separator" aria-hidden="true">—</span>' +
-                        '<label class="fc-price-input"><span class="sr-only">Maximum price</span><span aria-hidden="true">₹</span><input id="fc-max-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Max" aria-label="Maximum price"></label>' +
-                    '</div></div>' +
-                '<label class="fc-filter-field" for="fc-stock-filter"><span class="fc-filter-label">Availability</span><select id="fc-stock-filter">' +
-                    '<option value="all">All products</option><option value="in">In stock</option><option value="out">Out of stock</option>' +
-                '</select></label>' +
-                '<label class="fc-filter-field" for="fc-tag-filter"><span class="fc-filter-label">Collection</span><select id="fc-tag-filter"><option value="all">All collections</option></select></label>' +
-            '</div>' +
-        '</section>' +
+            '<label class="fc-filter-field" for="fc-sort"><span class="fc-filter-label">Sort by</span><select class="fc-sort" id="fc-sort">' +
+            '<option value="featured">Recommended</option><option value="low">Price: Low to High</option><option value="high">Price: High to Low</option><option value="name">Name: A to Z</option><option value="name-desc">Name: Z to A</option></select></label>' +
+            '<div class="fc-filter-field fc-price-field"><span class="fc-filter-label">Price range <small>(₹)</small></span><div class="fc-price-fields">' +
+            '<label class="fc-price-input"><span class="sr-only">Minimum price</span><span aria-hidden="true">₹</span><input id="fc-min-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Min" aria-label="Minimum price"></label>' +
+            '<span class="fc-price-separator" aria-hidden="true">—</span><label class="fc-price-input"><span class="sr-only">Maximum price</span><span aria-hidden="true">₹</span><input id="fc-max-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Max" aria-label="Maximum price"></label></div>' +
+            '<div class="fc-price-presets" role="group" aria-label="Quick price ranges"><button type="button" data-price-preset="under100">Under ₹100</button><button type="button" data-price-preset="100to250">₹100–250</button><button type="button" data-price-preset="250to500">₹250–500</button><button type="button" data-price-preset="over500">₹500+</button></div>' +
+            '<p class="fc-price-error" id="fc-price-error" role="alert" hidden></p></div>' +
+            '<label class="fc-filter-field" for="fc-stock-filter"><span class="fc-filter-label">Availability</span><select id="fc-stock-filter"><option value="all">All products</option><option value="in">In stock</option><option value="out">Out of stock</option></select></label>' +
+            '<label class="fc-filter-field" for="fc-tag-filter"><span class="fc-filter-label">Collection</span><select id="fc-tag-filter"><option value="all">All collections</option></select></label></div>' +
+            '<div class="fc-filter-panel-foot"><span>Filters update your results instantly</span><button type="button" class="fc-filter-done" id="fc-filter-done">Show results <span id="fc-filter-result-count">→</span></button></div></section>' +
         '<div class="fc-results-bar"><div class="fc-results-title"><span class="fc-results-dot"></span><strong>Explore the catalogue</strong></div><div class="fc-result-count" id="fc-result-count" aria-live="polite"></div></div>';
     productGrid.parentNode.insertBefore(toolbar, productGrid);
     fcRefreshCategoryButtons();
-    $("#fc-search").addEventListener("input", event => {
+    const searchInput = $("#fc-search");
+    searchInput.addEventListener("input", event => {
         searchTerm = event.target.value.trim().toLowerCase();
         document.body.classList.toggle("fc-product-search-active", Boolean(searchTerm));
-        fcSyncSearchClear();
-        displayProducts();
+        fcSyncSearchClear(); fcRenderSearchSuggestions(event.target.value); displayProducts();
+    });
+    searchInput.addEventListener("focus", () => fcRenderSearchSuggestions(searchInput.value));
+    searchInput.addEventListener("keydown", event => {
+        if (event.key === "ArrowDown") {
+            event.preventDefault();
+            if ($("#fc-search-suggestions").hidden) fcRenderSearchSuggestions(searchInput.value);
+            fcSetSearchSuggestionActive(fcSearchSuggestionIndex + 1);
+        } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            if ($("#fc-search-suggestions").hidden) fcRenderSearchSuggestions(searchInput.value);
+            fcSetSearchSuggestionActive(fcSearchSuggestionIndex < 0 ? 0 : fcSearchSuggestionIndex - 1);
+        } else if (event.key === "Enter") {
+            const active = $("#fc-search-suggestions:not([hidden]) [data-suggestion-index].is-active");
+            if (active) { event.preventDefault(); fcChooseSearchSuggestion(active.dataset.productId); }
+            else fcCloseSearchSuggestions();
+        } else if (event.key === "Escape") fcCloseSearchSuggestions();
+    });
+    $("#fc-search-suggestions").addEventListener("mousedown", event => event.preventDefault());
+    $("#fc-search-suggestions").addEventListener("click", event => {
+        const option = event.target.closest("[data-product-id]");
+        if (option) fcChooseSearchSuggestion(option.dataset.productId);
+    });
+    document.addEventListener("click", event => {
+        if (!event.target.closest(".fc-search-block")) fcCloseSearchSuggestions();
+        const chip = event.target.closest("#fc-active-filters [data-clear-filter]");
+        if (chip) fcClearSingleFilter(chip.dataset.clearFilter);
     });
     $("#fc-search-clear").addEventListener("click", () => {
-        $("#fc-search").value = "";
-        searchTerm = "";
+        searchInput.value = ""; searchTerm = "";
         document.body.classList.remove("fc-product-search-active");
-        fcSyncSearchClear();
-        displayProducts();
-        $("#fc-search").focus();
+        fcSyncSearchClear(); fcCloseSearchSuggestions(); displayProducts(); searchInput.focus();
     });
     $("#fc-sort").addEventListener("change", event => { sortMode = event.target.value; displayProducts(); });
-    $("#fc-min-price").addEventListener("input", event => { minPrice = event.target.value; displayProducts(); });
-    $("#fc-max-price").addEventListener("input", event => { maxPrice = event.target.value; displayProducts(); });
+    $("#fc-min-price").addEventListener("input", event => { minPrice = event.target.value; fcValidatePriceRange(); displayProducts(); });
+    $("#fc-max-price").addEventListener("input", event => { maxPrice = event.target.value; fcValidatePriceRange(); displayProducts(); });
+    $("#fc-filter-panel").addEventListener("click", event => {
+        const preset = event.target.closest("[data-price-preset]");
+        if (preset) fcApplyPricePreset(preset.dataset.pricePreset);
+    });
     $("#fc-stock-filter").addEventListener("change", event => { stockFilter = event.target.value; displayProducts(); });
     $("#fc-tag-filter").addEventListener("change", event => { tagFilter = event.target.value; displayProducts(); });
-    $("#fc-filter-toggle").addEventListener("click", () => {
-        const panel = $("#fc-filter-panel");
-        const expanded = $("#fc-filter-toggle").getAttribute("aria-expanded") === "true";
-        $("#fc-filter-toggle").setAttribute("aria-expanded", String(!expanded));
-        panel.hidden = expanded;
+    $("#fc-filter-toggle").addEventListener("click", () => fcSetFilterPanelOpen($("#fc-filter-toggle").getAttribute("aria-expanded") !== "true"));
+    $("#fc-filter-close").addEventListener("click", () => fcSetFilterPanelOpen(false));
+    $("#fc-filter-done").addEventListener("click", () => fcSetFilterPanelOpen(false));
+    $("#fc-filter-backdrop").addEventListener("click", () => fcSetFilterPanelOpen(false));
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !$("#fc-filter-panel").hidden) {
+            fcSetFilterPanelOpen(false);
+            return;
+        }
+        if (event.key === "Tab" && document.body.classList.contains("fc-filters-open")) {
+            const focusable = [...$("#fc-filter-panel").querySelectorAll("button:not([disabled]), select:not([disabled]), input:not([disabled])")];
+            if (!focusable.length) return;
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
     });
     $("#fc-clear-filters").addEventListener("click", resetProductFilters);
     $("#fc-categories").addEventListener("click", event => {
@@ -485,21 +702,17 @@ function installToolbar() {
         activeCategory = button.dataset.category;
         document.querySelectorAll("#fc-categories .fc-category").forEach(item => {
             const active = item === button;
-            item.classList.toggle("active", active);
-            item.setAttribute("aria-pressed", String(active));
+            item.classList.toggle("active", active); item.setAttribute("aria-pressed", String(active));
         });
         displayProducts();
     });
 }
 function fcUpdateFilterToggle() {
-    const count = Number(activeCategory !== "All") + Number(Boolean(minPrice !== "")) + Number(Boolean(maxPrice !== "")) +
+    const count = Number(activeCategory !== "All") + Number(Boolean(minPrice !== "" || maxPrice !== "")) +
         Number(stockFilter !== "all") + Number(tagFilter !== "all") + Number(sortMode !== "featured");
     const badge = $("#fc-filter-count");
-    if (!badge) return;
-    badge.textContent = String(count);
-    badge.hidden = count === 0;
+    if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
 }
-
 function resetProductFilters() {
     activeCategory = "All"; searchTerm = ""; document.body.classList.remove("fc-product-search-active"); sortMode = "featured";
     minPrice = ""; maxPrice = ""; stockFilter = "all"; tagFilter = "all";
@@ -510,7 +723,7 @@ function resetProductFilters() {
     if ($("#fc-max-price")) $("#fc-max-price").value = "";
     if ($("#fc-stock-filter")) $("#fc-stock-filter").value = "all";
     if ($("#fc-tag-filter")) $("#fc-tag-filter").value = "all";
-    fcUpdateFilterToggle();
+    fcValidatePriceRange(); fcCloseSearchSuggestions(); fcUpdateFilterToggle();
     document.querySelectorAll("#fc-categories .fc-category").forEach(button => {
         const active = button.dataset.category === "All";
         button.classList.toggle("active", active);
@@ -566,7 +779,8 @@ function displayProducts() {
         activeCategory, searchTerm, sortMode, minPrice, maxPrice, stockFilter, tagFilter
     });
     $("#fc-result-count").textContent = "Showing " + filtered.length + " of " + products.length + " products";
-    fcUpdateFilterToggle();
+    fcUpdateFilterToggle(); fcRenderActiveFilterChips();
+    if ($("#fc-filter-result-count")) $("#fc-filter-result-count").textContent = filtered.length + " products";
     if (!filtered.length) {
         if (!products.length) {
             productGrid.innerHTML = '<div class="fc-no-results"><h3>No products available right now</h3><p>Please check back or retry the catalogue.</p></div>';
