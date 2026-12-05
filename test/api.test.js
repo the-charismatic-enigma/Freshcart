@@ -234,7 +234,9 @@ test("FreshCart API and catalogue integration", async t => {
             assert.match(await stylesheet.text(), /product-card/);
         });
 
-        let otherCustomerToken;\n\n        await t.test("registration validates input and prevents duplicate accounts", async () => {
+        let otherCustomerToken;
+
+        await t.test("registration validates input and prevents duplicate accounts", async () => {
             const invalid = await api(baseUrl, "/api/auth/register", {
                 method: "POST",
                 body: JSON.stringify({ name: "A", email: "not-an-email", password: "short" })
