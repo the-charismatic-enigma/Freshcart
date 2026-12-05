@@ -406,7 +406,13 @@ function fcSyncSearchClear() {
 let fcSearchSuggestionIndex = -1;
 function fcCloseSearchSuggestions() {
     const panel = $("#fc-search-suggestions"), input = $("#fc-search");
-    if (panel) panel.hidden = true;
+    if (panel) {
+        panel.hidden = true;
+        panel.querySelectorAll("[data-suggestion-index]").forEach(option => {
+            option.classList.remove("is-active");
+            option.setAttribute("aria-selected", "false");
+        });
+    }
     if (input) {
         input.setAttribute("aria-expanded", "false");
         input.removeAttribute("aria-activedescendant");
@@ -638,9 +644,11 @@ function installToolbar() {
             if ($("#fc-search-suggestions").hidden) fcRenderSearchSuggestions(searchInput.value);
             fcSetSearchSuggestionActive(fcSearchSuggestionIndex + 1);
         } else if (event.key === "ArrowUp") {
-            event.preventDefault(); fcSetSearchSuggestionActive(fcSearchSuggestionIndex < 0 ? 0 : fcSearchSuggestionIndex - 1);
+            event.preventDefault();
+            if ($("#fc-search-suggestions").hidden) fcRenderSearchSuggestions(searchInput.value);
+            fcSetSearchSuggestionActive(fcSearchSuggestionIndex < 0 ? 0 : fcSearchSuggestionIndex - 1);
         } else if (event.key === "Enter") {
-            const active = $("#fc-search-suggestions [data-suggestion-index].is-active");
+            const active = $("#fc-search-suggestions:not([hidden]) [data-suggestion-index].is-active");
             if (active) { event.preventDefault(); fcChooseSearchSuggestion(active.dataset.productId); }
             else fcCloseSearchSuggestions();
         } else if (event.key === "Escape") fcCloseSearchSuggestions();
