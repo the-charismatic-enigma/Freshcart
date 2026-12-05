@@ -41,7 +41,7 @@ test("PWA manifest uses standalone display and a same-origin app scope", () => {
   assert.ok(manifest.icons.some(icon => icon.src === "/favicon.svg"));
 });
 
-test("service worker does not cache customer API responses", () => {
+test("manifest is served with the installable web-app MIME type", () => {\n  const server = read("server.js");\n  assert.match(server, /"\\.webmanifest": "application\\/manifest\\+json; charset=utf-8"/);\n});\n\ntest("service worker does not cache customer API responses", () => {
   const worker = read("service-worker.js");
   assert.match(worker, /pathname\.startsWith\("\/api\/"\)/);
   assert.match(worker, /request\.method !== "GET"/);
