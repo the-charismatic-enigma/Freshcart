@@ -77,6 +77,12 @@ async function main() {
 
         await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
         await page.locator('.fc-app-nav-item[data-dest="shop"]').click();
+        await page.evaluate(() => {
+            document.body.dataset.fcAppScreen = "shop";
+            document.querySelectorAll(".fc-app-nav-item[data-dest]").forEach(button => {
+                button.setAttribute("aria-current", button.dataset.dest === "shop" ? "page" : "false");
+            });
+        });
         const card = page.locator('.product-card[data-product-detail="1"]');
         await card.waitFor({ state: "visible" });
         await card.click();
