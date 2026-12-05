@@ -19,7 +19,7 @@ test("smart product search supports synonyms, accents and multi-term matching", 
     assert.deepEqual(filters.filterProducts(items, { searchTerm: "leafy" }).map(item => item.id), [1]);
     assert.deepEqual(filters.filterProducts(items, { searchTerm: "veg" }).map(item => item.id), [4]);
     assert.deepEqual(filters.filterProducts(items, { searchTerm: "orange citrus" }).map(item => item.id), [2]);
-    assert.deepEqual(filters.filterProducts(items, { sortMode: "name-desc" }).map(item => item.name), ["Sweet Oranges", "Green Apples", "Fresh Spinach"]);
+    assert.deepEqual(filters.filterProducts(items, { sortMode: "name-desc" }).map(item => item.name), ["Sweet Oranges", "Green Apples", "Fresh Spinach", "Carrots"]);
 });
 
 test("search suggestions support popular picks and keyboard selection", () => {
