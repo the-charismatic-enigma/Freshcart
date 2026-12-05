@@ -173,8 +173,8 @@
   }
 
   function closePage(removeQuery) {
-    if (page.hidden) return;
     page.hidden = true;
+    page.setAttribute("hidden", "");
     document.body.classList.remove("fc-task22-page-open");
     setBackgroundInert(false);
     currentProductId = null;
@@ -187,8 +187,12 @@
   }
 
   function back() {
-    if (window.history.state && window.history.state.fcTask22Product) window.history.back();
-    else closePage(true);
+    if (window.history.state && window.history.state.fcTask22Product) {
+      window.history.back();
+      window.setTimeout(() => {
+        if (!new URL(window.location.href).searchParams.has("product")) closePage(false);
+      }, 120);
+    } else closePage(true);
   }
 
   async function share() {
