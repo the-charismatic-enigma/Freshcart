@@ -63,6 +63,7 @@ body.fc-app-experience-v2[data-fc-app-screen="shop"] main > #products,
 body.fc-app-experience-v2[data-fc-app-screen="orders"] main > #fc-customer-orders-v8 {
   display: block !important;
 }
+body.fc-app-experience-v2[data-fc-app-screen="home"] main > #home { display: grid !important; }
 body.fc-app-experience-v2 .hero {
   display: grid;
   grid-template-columns: 1.05fr .95fr;
