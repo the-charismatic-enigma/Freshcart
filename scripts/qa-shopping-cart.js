@@ -38,7 +38,7 @@ async function installCatalogueRoute(page) {
         body: JSON.stringify({
             success: true,
             products: [
-                { id: 1, name: "QA Demo Apple", category: "Apples", unit: "1 kg", price: 120, stock: 5, tag: "FRESH PICK", image: "/favicon.svg", description: "A crisp sample apple for cart testing." },
+                { id: 1, name: "QA Demo Apple", category: "Apples", unit: "1 kg", price: 120, stock: 8, tag: "FRESH PICK", image: "/favicon.svg", description: "A crisp sample apple for cart testing." },
                 { id: 2, name: "QA Demo Orange", category: "Citrus", unit: "1 kg", price: 90, stock: 7, tag: "SEASONAL", image: "/favicon.svg", description: "A sample citrus product for cart testing." }
             ]
         })
