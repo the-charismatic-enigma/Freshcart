@@ -7,11 +7,11 @@ const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
 test("FreshCart homepage declares an installable standalone app shell", () => {
   const html = read("index.html");
-  assert.match(html, /freshcart-app-manifest\.webmanifest/);
-  assert.match(html, /freshcart-app-experience-v2\.css/);
-  assert.match(html, /freshcart-app-experience-v2\.js/);
-  assert.match(html, /viewport-fit=cover/);
-  assert.match(html, /apple-mobile-web-app-capable/);
+  assert.ok(html.includes("freshcart-app-manifest.webmanifest"));
+  assert.ok(html.includes("freshcart-app-experience-v2.css"));
+  assert.ok(html.includes("freshcart-app-experience-v2.js"));
+  assert.ok(html.includes("viewport-fit=cover"));
+  assert.ok(html.includes("apple-mobile-web-app-capable"));
 });
 
 test("app navigation exposes Home, Shop, Bag, Orders, and Account screens", () => {
@@ -19,18 +19,18 @@ test("app navigation exposes Home, Shop, Bag, Orders, and Account screens", () =
   for (const destination of ["home", "shop", "bag", "orders", "account"]) {
     assert.ok(js.includes('["' + destination + '"'), "navigation includes " + destination);
   }
-  assert.match(js, /fcAppScreen/);
-  assert.match(js, /aria-current/);
-  assert.match(js, /serviceWorker\.register/);
+  assert.ok(js.includes("fcAppScreen"));
+  assert.ok(js.includes("aria-current"));
+  assert.ok(js.includes("serviceWorker.register"));
 });
 
 test("app stylesheet switches between distinct app screens and keeps persistent navigation", () => {
   const css = read("freshcart-app-experience-v2.css");
-  assert.match(css, /data-fc-app-screen="home"/);
-  assert.match(css, /data-fc-app-screen="shop"/);
-  assert.match(css, /data-fc-app-screen="orders"/);
-  assert.match(css, /position: fixed !important/);
-  assert.match(css, /prefers-reduced-motion/);
+  assert.ok(css.includes('data-fc-app-screen="home"'));
+  assert.ok(css.includes('data-fc-app-screen="shop"'));
+  assert.ok(css.includes('data-fc-app-screen="orders"'));
+  assert.ok(css.includes("position: fixed !important"));
+  assert.ok(css.includes("prefers-reduced-motion"));
 });
 
 test("PWA manifest uses standalone display and a same-origin app scope", () => {
@@ -41,9 +41,17 @@ test("PWA manifest uses standalone display and a same-origin app scope", () => {
   assert.ok(manifest.icons.some(icon => icon.src === "/favicon.svg"));
 });
 
-test("manifest is served with the installable web-app MIME type", () => {\n  const server = read("server.js");\n  assert.match(server, /"\\.webmanifest": "application\\/manifest\\+json; charset=utf-8"/);\n});\n\ntest("service worker does not cache customer API responses", () => {
+test("manifest is served with the installable web-app MIME type", () => {
+  const server = read("server.js");
+  assert.ok(server.includes('".webmanifest": "application/manifest+json; charset=utf-8"'));
+});
+
+test("service worker excludes customer APIs and safely caches only app documents/assets", () => {
   const worker = read("service-worker.js");
-  assert.match(worker, /pathname\.startsWith\("\/api\/"\)/);
-  assert.match(worker, /request\.method !== "GET"/);
-  assert.match(worker, /request\.mode === "navigate"/);
+  assert.ok(worker.includes('url.pathname.startsWith("/api/")'));
+  assert.ok(worker.includes('request.method !== "GET"'));
+  assert.ok(worker.includes('request.mode === "navigate"'));
+  assert.ok(worker.includes("ignoreSearch: true"));
+  assert.ok(worker.includes("APP_DOCUMENTS"));
+  assert.ok(worker.includes("if (/\\.(?:css|js|svg|webmanifest"));
 });
