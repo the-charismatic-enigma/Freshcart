@@ -16,6 +16,7 @@ const submitButton = checkoutForm.querySelector(".place-order-button");
 
 const API_BASE = "";
 let liveProducts = [];
+let orderSubmissionInFlight = false;
 
 function formatPrice(amount) {
     return "₹" + Number(amount).toLocaleString("en-IN");
@@ -48,9 +49,9 @@ function showMessage(message, isError = true) {
         box = document.createElement("p");
         box.id = "fc-checkout-message";
         box.setAttribute("role", isError ? "alert" : "status");
-        box.style.cssText =
-            "margin:12px 0;padding:12px;border-radius:8px;font-size:13px;line-height:1.5;";
-        checkoutForm.insertBefore(box, submitButton);
+        box.className = "fc-checkout-message";
+        const slot = document.getElementById("checkout-message-slot");
+        (slot || checkoutForm).insertBefore(box, slot ? null : submitButton);
     }
 
     box.textContent = message;
@@ -64,7 +65,9 @@ function showMessage(message, isError = true) {
 function setButtonState(disabled, text) {
     submitButton.disabled = disabled;
     submitButton.setAttribute("aria-busy", String(disabled && text.toLowerCase().includes("placing")));
-    submitButton.textContent = text;
+    const label = submitButton.querySelector(".button-label");
+    if (label) label.textContent = text.replace(/\s*→$/, "");
+    else submitButton.textContent = text;
     submitButton.style.opacity = disabled ? "0.65" : "1";
     submitButton.style.cursor = disabled ? "not-allowed" : "pointer";
 }
@@ -184,7 +187,7 @@ function preparePaymentDemo() {
         }
     });
 
-    const heading = checkoutForm.querySelector(".section-heading p");
+    const heading = checkoutForm.querySelector(".payment-section .section-heading p");
     if (heading) {
         heading.textContent =
             "Payment is not processed in this demonstration.";
@@ -224,6 +227,7 @@ function checkAuthentication() {
 
 async function placeOrder(event) {
     event.preventDefault();
+    if (orderSubmissionInFlight) return;
 
     if (!cart.length) {
         showMessage("Your shopping bag is empty.");
@@ -259,8 +263,9 @@ async function placeOrder(event) {
         city: document.getElementById("customer-city").value.trim()
     };
 
-    setButtonState(true, "Placing demo order...");
-    showMessage("Sending your order securely to the demo server...", false);
+    orderSubmissionInFlight = true;
+    setButtonState(true, "Placing your order...");
+    showMessage("Checking availability and placing your demo order securely…", false);
 
     try {
         const response = await fetch(API_BASE + "/api/orders", {
@@ -297,6 +302,7 @@ async function placeOrder(event) {
                 );
             }
 
+            orderSubmissionInFlight = false;
             setButtonState(false, "Place demo order →");
             return;
         }
@@ -313,6 +319,7 @@ async function placeOrder(event) {
         showMessage(
             "We couldn’t reach the FreshCart demo server. Check your connection and try again. Your cart has been preserved."
         );
+        orderSubmissionInFlight = false;
         setButtonState(false, "Place demo order →");
     }
 }
