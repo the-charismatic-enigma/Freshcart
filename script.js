@@ -407,7 +407,10 @@ let fcSearchSuggestionIndex = -1;
 function fcCloseSearchSuggestions() {
     const panel = $("#fc-search-suggestions"), input = $("#fc-search");
     if (panel) panel.hidden = true;
-    if (input) input.setAttribute("aria-expanded", "false");
+    if (input) {
+        input.setAttribute("aria-expanded", "false");
+        input.removeAttribute("aria-activedescendant");
+    }
     fcSearchSuggestionIndex = -1;
 }
 function fcGetSearchSuggestions(query) {
@@ -442,6 +445,7 @@ function fcRenderSearchSuggestions(query) {
             option.setAttribute("role", "option");
             option.setAttribute("aria-selected", "false");
             option.dataset.suggestionIndex = String(index);
+            option.id = "fc-search-option-" + index;
             option.dataset.productId = String(product.id);
             const copy = document.createElement("span");
             copy.className = "fc-suggestion-copy";
@@ -670,7 +674,17 @@ function installToolbar() {
     $("#fc-filter-done").addEventListener("click", () => fcSetFilterPanelOpen(false));
     $("#fc-filter-backdrop").addEventListener("click", () => fcSetFilterPanelOpen(false));
     document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && !$("#fc-filter-panel").hidden) fcSetFilterPanelOpen(false);
+        if (event.key === "Escape" && !$("#fc-filter-panel").hidden) {
+            fcSetFilterPanelOpen(false);
+            return;
+        }
+        if (event.key === "Tab" && document.body.classList.contains("fc-filters-open")) {
+            const focusable = [...$("#fc-filter-panel").querySelectorAll("button:not([disabled]), select:not([disabled]), input:not([disabled])")];
+            if (!focusable.length) return;
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
     });
     $("#fc-clear-filters").addEventListener("click", resetProductFilters);
     $("#fc-categories").addEventListener("click", event => {
