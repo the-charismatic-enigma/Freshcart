@@ -12,7 +12,7 @@ const css = fs.readFileSync(path.join(root, "catalogue-discovery-v2.css"), "utf8
 test("catalogue toolbar keeps search prominent and hides refinements behind an accessible toggle", () => {
     assert.match(script, /class="fc-search-shell"/);
     assert.match(script, /id="fc-filter-toggle" aria-expanded="false" aria-controls="fc-filter-panel"/);
-    assert.match(script, /id="fc-filter-panel" aria-labelledby="fc-filter-title" hidden/);
+    assert.match(script, /id="fc-filter-panel" aria-labelledby="fc-filter-title" role="region" hidden/);
     assert.match(script, /class="fc-toolbar-actions"/);
     assert.match(script, /class="fc-results-bar"/);
 });
