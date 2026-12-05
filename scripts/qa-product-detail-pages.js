@@ -105,7 +105,7 @@ async function main() {
 
         await page.locator('[data-fc22-action="add"]').first().click();
         assert.equal(await page.locator("#cart-count").textContent(), "2", "Add to Bag should reuse the existing cart");
-        assert.equal(await page.locator("#fc22-stock").count(), 0, "stock facts render without creating duplicate IDs");
+        assert.equal(await page.locator(".fc22-stock").count(), 1, "stock availability should be clearly shown");
 
         await page.locator('[data-fc22-action="back"]').first().click();
         await page.waitForURL(url => !url.searchParams.has("product"));
