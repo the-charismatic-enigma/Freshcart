@@ -5,7 +5,6 @@
   body.classList.add("fc-app-experience-v2");
 
   const $ = (selector, root = document) => root.querySelector(selector);
-  const accountPanel = $("#fc-app-account");
   const previousNav = $(".fc-app-bottom-nav");
   if (previousNav) previousNav.remove();
 
@@ -80,17 +79,12 @@
     if (ordersBack) setScreen("shop");
   }, true);
 
-  if (accountPanel) {
-    accountPanel.addEventListener("click", event => {
-      const action = event.target.closest("[data-action]");
-      if (!action) return;
-      if (action.dataset.action === "orders") setScreen("orders");
-      if (["back", "profile", "orbit", "plan"].includes(action.dataset.action)) {
-        if (action.dataset.action !== "back") setScreen("home");
-        else setScreen("home");
-      }
-    }, true);
-  }
+  document.addEventListener("click", event => {
+    const action = event.target.closest("#fc-app-account [data-action]");
+    if (!action) return;
+    if (action.dataset.action === "orders") setScreen("orders");
+    if (["back", "profile", "orbit", "plan"].includes(action.dataset.action)) setScreen("home");
+  }, true);
 
   if (window.location.hash === "#my-orders" || window.location.hash === "#fc-customer-orders-v8") {
     setScreen("orders", { scroll: false });
