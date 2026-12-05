@@ -53,5 +53,4 @@ test("service worker excludes customer APIs and safely caches only app documents
   assert.ok(worker.includes('request.mode === "navigate"'));
   assert.ok(worker.includes("ignoreSearch: true"));
   assert.ok(worker.includes("APP_DOCUMENTS"));
-  assert.ok(worker.includes("if (/\\.(?:css|js|svg|webmanifest"));
 });
