@@ -46,6 +46,9 @@ jobs:
       - name: Verify checkout failure, cart preservation and retry
         run: node scripts/qa-checkout-recovery.js
 
+      - name: Verify premium product detail pages
+        run: node scripts/qa-product-detail-pages.js
+
   live-mobile-lighthouse:
     name: Live mobile Lighthouse audit and diagnostics
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
