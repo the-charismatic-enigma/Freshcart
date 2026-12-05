@@ -1206,7 +1206,7 @@ function fcV3OpenWishlist() {
 function fcV3InstallEvents() {
     if (document.querySelector("#fc-wishlist-open")) return;
 
-    const toolbar = document.querySelector(".fc-toolbar-top");
+    const toolbar = document.querySelector(".fc-toolbar-actions");
 
     if (toolbar) {
         const wishlistButton = document.createElement("button");
