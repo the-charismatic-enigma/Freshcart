@@ -336,7 +336,7 @@ test("FreshCart API and catalogue integration", async t => {
 
         await t.test("tampered customer tokens are rejected", async () => {
             const tokenParts = token.split(".");
-            tokenParts[2] = (tokenParts[2][0] === "a" ? "b" : "a") + tokenParts[2].slice(1);
+            tokenParts[1] = (tokenParts[1][0] === "a" ? "b" : "a") + tokenParts[1].slice(1);
             const invalidToken = tokenParts.join(".");
             const rejected = await api(baseUrl, "/api/auth/me", {
                 headers: { Authorization: "Bearer " + invalidToken }
