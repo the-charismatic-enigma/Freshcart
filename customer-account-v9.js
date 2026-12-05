@@ -202,6 +202,18 @@
         panel.setAttribute("aria-hidden", String(!isOpen));
         openButton.setAttribute("aria-expanded", String(isOpen));
         document.body.classList.toggle("fc-address-manager-open", isOpen);
+
+        // Control the generated app navigation directly so later mobile CSS
+        // rules cannot accidentally make it visible over the address screen.
+        document.querySelectorAll(".fc-app-bottom-nav").forEach(nav => {
+            if (isOpen) {
+                nav.style.setProperty("display", "none", "important");
+                nav.setAttribute("aria-hidden", "true");
+            } else {
+                nav.style.removeProperty("display");
+                nav.removeAttribute("aria-hidden");
+            }
+        });
     }
 
     openButton.addEventListener("click", async () => {
@@ -210,6 +222,9 @@
         if (shouldOpen) await loadAccount();
     });
     panel.querySelector(".fc-v9-close").addEventListener("click", () => setManagerOpen(false));
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !panel.hidden) setManagerOpen(false);
+    });
 
     profileForm.addEventListener("submit", async event => {
         event.preventDefault();
