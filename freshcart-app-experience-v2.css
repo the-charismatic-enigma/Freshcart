@@ -251,3 +251,51 @@ body.fc-app-flow-page .back-link { display: inline-flex; align-items: center; mi
   body.fc-app-flow-page .checkout-section,
   body.fc-app-flow-page .order-card { padding: 18px; border-radius: 17px; }
 }
+
+
+/* Task 25 — restore the mobile hamburger menu inside the app shell.
+   The app-shell's default hidden rule must not override an explicit open state. */
+body.fc-app-experience-v2 .navbar .nav-links.is-open {
+  display: flex !important;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 18001;
+  width: auto;
+  margin: 0;
+  padding: 12px 14px 16px;
+  border-top: 1px solid var(--fc-app-line);
+  border-bottom: 1px solid var(--fc-app-line);
+  border-radius: 0 0 18px 18px;
+  background: #fffefa;
+  box-shadow: 0 16px 28px #102d2218;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+body.fc-app-experience-v2 .navbar .nav-links.is-open a {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 11px;
+  color: var(--fc-app-ink);
+  font-weight: 750;
+}
+body.fc-app-experience-v2 .navbar .nav-links.is-open a:hover,
+body.fc-app-experience-v2 .navbar .nav-links.is-open a:focus-visible {
+  background: #edf4e9;
+}
+@media (max-width: 700px) {
+  body.fc-app-experience-v2 .navbar .fc-mobile-menu-toggle {
+    display: inline-flex;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    margin-left: 0;
+    padding: 9px;
+    border: 1px solid var(--fc-app-line);
+    border-radius: 12px;
+    background: #f7f9f4;
+    color: var(--fc-app-ink);
+  }
+}
