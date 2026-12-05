@@ -19,7 +19,7 @@ test("app navigation exposes Home, Shop, Bag, Orders, and Account screens", () =
   for (const destination of ["home", "shop", "bag", "orders", "account"]) {
     assert.ok(js.includes('["' + destination + '"'), "navigation includes " + destination);
   }
-  assert.match(js, /data-fc-app-screen/);
+  assert.match(js, /fcAppScreen/);
   assert.match(js, /aria-current/);
   assert.match(js, /serviceWorker\.register/);
 });
