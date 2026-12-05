@@ -64,3 +64,13 @@ test("app Account → Profile & addresses opens the saved-address manager during
     assert.doesNotMatch(shell, /signed\.style\.display===\"block\"/);
     assert.match(homepage, /freshcart-app-shell-v1\.js\?v=20261205-task26-address-route-v1/);
 });
+
+
+test("Task 27 hides the app bottom navigation while the profile and address manager is open and restores it on close", () => {
+    const source = read("customer-account-v9.js");
+    const css = read("customer-account-v9.css");
+    assert.match(source, /function setManagerOpen\(isOpen\)/);
+    assert.match(source, /classList\.toggle\("fc-address-manager-open", isOpen\)/);
+    assert.match(source, /setManagerOpen\(false\)/);
+    assert.match(css, /body\.fc-app-shell\.fc-address-manager-open \.fc-app-bottom-nav\{display:none!important\}/);
+});
