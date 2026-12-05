@@ -58,7 +58,13 @@
     }
 
     function render() {
-        const items = Array.isArray(cart) ? cart : [];
+        const savedItems = Array.isArray(cart) ? cart : [];
+        const items = savedItems.map(item => {
+            const latest = products.find(product => Number(product.id) === Number(item.id));
+            return latest ? { ...latest, quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)) } : item;
+        });
+        cart = items;
+        try { localStorage.setItem("freshcartCart", JSON.stringify(cart)); } catch (error) { console.warn("FreshCart could not refresh the saved cart snapshot.", error); }
         const units = items.reduce((sum, item) => sum + Math.max(0, Math.floor(Number(item.quantity) || 0)), 0);
         const subtotal = items.reduce((sum, item) => {
             const price = Number(item.price);
