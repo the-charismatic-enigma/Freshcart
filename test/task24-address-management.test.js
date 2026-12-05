@@ -68,9 +68,9 @@ test("app Account → Profile & addresses opens the saved-address manager during
 
 test("Task 27 hides the app bottom navigation while the profile and address manager is open and restores it on close", () => {
     const source = read("customer-account-v9.js");
-    const css = read("customer-account-v9.css");
     assert.match(source, /function setManagerOpen\(isOpen\)/);
-    assert.match(source, /classList\.toggle\("fc-address-manager-open", isOpen\)/);
+    assert.match(source, /querySelectorAll\("\.fc-app-bottom-nav"\)/);
+    assert.match(source, /style\.setProperty\("display", "none", "important"\)/);
+    assert.match(source, /style\.removeProperty\("display"\)/);
     assert.match(source, /setManagerOpen\(false\)/);
-    assert.match(css, /body\.fc-app-shell\.fc-address-manager-open \.fc-app-bottom-nav\{display:none!important\}/);
 });
