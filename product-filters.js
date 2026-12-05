@@ -15,7 +15,7 @@
         fruit: ["fruit", "fruits", "berries", "citrus", "exotic", "apples", "tropical"], fruits: ["fruit", "fruits", "berries", "citrus", "exotic", "apples", "tropical"],
         berry: ["berry", "berries"], berries: ["berry", "berries"],
         orange: ["orange", "citrus"], oranges: ["orange", "citrus"],
-        greens: ["green", "greens", "leafy"], leafy: ["leafy", "greens", "green"]
+        greens: ["green", "greens", "leafy"], leafy: ["leafy", "greens"]
     };
     function normalize(value) {
         return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
