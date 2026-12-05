@@ -54,3 +54,30 @@ test("service worker excludes customer APIs and safely caches only app documents
   assert.ok(worker.includes("ignoreSearch: true"));
   assert.ok(worker.includes("APP_DOCUMENTS"));
 });
+
+
+test("Task 25 keeps the mobile hamburger menu visible when explicitly opened", () => {
+  const css = read("freshcart-app-experience-v2.css");
+  const navigation = read("professional-navigation-v1.js");
+  assert.ok(navigation.includes('nav.classList.toggle("is-open", open)'));
+  assert.match(css, /\.navbar \.nav-links\.is-open\s*\{[\s\S]*?display:\s*flex\s*!important/);
+  assert.match(css, /fc-mobile-menu-toggle/);
+});
+
+test("Task 25 routes Profile & addresses through the real customer account manager", () => {
+  const app = read("freshcart-app-experience-v2.js");
+  const shell = read("freshcart-app-shell-v1.js");
+  assert.match(app, /if \(action\.dataset\.action === "back"\) setScreen\("home"\)/);
+  assert.doesNotMatch(app, /\["back",\s*"profile",\s*"orbit",\s*"plan"\]/);
+  assert.match(shell, /const accountTrigger=\$\("\.fc-auth-button"\)/);
+  assert.match(shell, /const manager=\$\("#fc-account-v9-open"\)/);
+  assert.match(shell, /accountTrigger\.click\(\)/);
+});
+
+test("Task 25 leaves ORBIT and Fresh Plan actions to their own launch handlers", () => {
+  const shell = read("freshcart-app-shell-v1.js");
+  const app = read("freshcart-app-experience-v2.js");
+  assert.match(shell, /freshcart:open-orbit/);
+  assert.match(shell, /freshcart:open-plan/);
+  assert.doesNotMatch(app, /\["back",\s*"profile",\s*"orbit",\s*"plan"\]/);
+});
