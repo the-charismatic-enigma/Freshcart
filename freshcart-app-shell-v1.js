@@ -24,15 +24,14 @@ const makeAccountPanel=()=>{
    // Open the real account dialog. If the customer is already signed in,
    // take them straight into the profile and saved-address manager.
    const accountTrigger=$(".fc-auth-button");
-   if(accountTrigger){
-    accountTrigger.click();
-    const signed=$("#fc-auth-signed");
-    const manager=$("#fc-account-v9-open")||$("#fc-account-v8-open");
-    if(signed&&signed.style.display==="block"&&manager)manager.click();
-   }else{
-    const manager=$("#fc-account-v9-open")||$("#fc-account-v8-open");
-    if(manager)manager.click();
-   }
+   const manager=$("#fc-account-v9-open")||$("#fc-account-v8-open");
+   let hasSavedSession=false;
+   try{hasSavedSession=Boolean(localStorage.getItem("freshcartAuthToken"));}catch(_error){}
+   // Session restoration is asynchronous. Do not require the signed-in panel
+   // to be visible at this instant: a valid saved token is enough to open the
+   // address manager while the account UI finishes restoring.
+   if(accountTrigger)accountTrigger.click();
+   if(manager&&hasSavedSession)manager.click();
   }
   if(action==="orbit"){closeAccount();const t=$("#fc-orbit-fab");if(t)t.click();else window.dispatchEvent(new CustomEvent("freshcart:open-orbit"));}
   if(action==="plan"){closeAccount();const t=$(".fc-p3-fab");if(t)t.click();else window.dispatchEvent(new CustomEvent("freshcart:open-plan"));}
