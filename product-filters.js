@@ -18,11 +18,11 @@
         greens: ["green", "greens", "leafy"], leafy: ["leafy", "greens", "green"]
     };
     function normalize(value) {
-        return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase();
+        return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
     }
     function filterProducts(products, options = {}) {
         const query = normalize(options.searchTerm).trim();
-        const terms = query.split(/\\s+/).filter(Boolean);
+        const terms = query.split(/\s+/).filter(Boolean);
         const min = options.minPrice === "" || options.minPrice == null ? null : Number(options.minPrice);
         const max = options.maxPrice === "" || options.maxPrice == null ? null : Number(options.maxPrice);
         if ((min !== null && (!Number.isFinite(min) || min < 0)) ||
