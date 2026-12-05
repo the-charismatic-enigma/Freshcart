@@ -17,6 +17,7 @@
   const originalOgDescription = document.querySelector('meta[property="og:description"]')?.content || "";
   const originalOgImage = document.querySelector('meta[property="og:image"]')?.content || "";
   let currentProductId = null;
+  let currentProductSnapshot = null;
   let quantity = 1;
 
   const escape = value => fcEscapeHtml(value);
@@ -154,6 +155,7 @@
     ].join("");
 
     currentProductId = Number(product.id);
+    currentProductSnapshot = product;
     updateMeta(product);
     page.hidden = false;
     document.body.classList.add("fc-task22-page-open");
@@ -178,6 +180,7 @@
     document.body.classList.remove("fc-task22-page-open");
     setBackgroundInert(false);
     currentProductId = null;
+    currentProductSnapshot = null;
     restoreMeta();
     if (removeQuery !== false) removeRoute();
     document.body.dataset.fcAppScreen = "shop";
@@ -315,7 +318,7 @@
       const id = new URL(window.location.href).searchParams.get("product");
       if (!id) return;
       const product = getProduct(id);
-      if (product && (page.hidden || currentProductId !== Number(id))) render(product);
+      if (product && (page.hidden || currentProductSnapshot !== product)) render(product);
     });
     observer.observe(grid, { childList: true });
   }
