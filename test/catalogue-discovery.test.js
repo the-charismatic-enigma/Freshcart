@@ -49,5 +49,5 @@ test("toolbar layout adapts to phone widths and reduced-motion preferences", () 
     assert.match(css, /@media \(max-width: 900px\)/);
     assert.match(css, /@media \(max-width: 600px\)/);
     assert.match(css, /@media \(max-width: 370px\)/);
-    assert.match(css, /prefers-reduced-motion:\\s*reduce/);
+    assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
