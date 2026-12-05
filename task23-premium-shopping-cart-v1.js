@@ -24,6 +24,8 @@
     meta.setAttribute("aria-live", "polite");
     meta.setAttribute("aria-atomic", "true");
     cartSummary.insertBefore(meta, cartSummary.firstChild);
+    const subtotalLabel = cartSummary.querySelector(".cart-total span");
+    if (subtotalLabel) subtotalLabel.textContent = "Subtotal";
 
     const note = document.createElement("p");
     note.className = "fc23-checkout-note";
@@ -90,6 +92,8 @@
                 ? "Availability checked at checkout"
                 : available <= 0
                     ? "Currently unavailable"
+                    : quantity > available
+                        ? "Only " + available + " available — reduce quantity"
                     : available <= 5
                         ? "Only " + available + " left"
                         : "In stock";
@@ -109,7 +113,7 @@
                 '<button type="button" data-action="minus" data-id="' + id + '" aria-label="Decrease ' + name + ' quantity">−</button>' +
                 '<output aria-live="polite">' + quantity + '</output>' +
                 '<button type="button" data-action="plus" data-id="' + id + '" aria-label="Increase ' + name + ' quantity"' + (stockKnown && quantity >= available ? ' disabled' : '') + '>+</button>' +
-                '<button type="button" class="fc23-remove" data-fc23-remove="' + id + '">Remove</button>' +
+                '<button type="button" class="fc23-remove" data-fc23-remove="' + id + '" aria-label="Remove ' + name + ' from bag">Remove</button>' +
                 '</div></div>' +
                 '<strong class="fc23-line-total">' + lineTotal + '</strong>' +
                 '</article>';
