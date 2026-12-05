@@ -55,3 +55,12 @@ test("address management styles adapt to narrow screens and reduced-motion prefe
     assert.match(accountCss, /prefers-reduced-motion/);
     assert.match(checkoutCss, /fc-saved-addresses-v9/);
 });
+
+test("app Account → Profile & addresses opens the saved-address manager during async session restoration", () => {
+    const shell = read("freshcart-app-shell-v1.js");
+    const homepage = read("index.html");
+    assert.match(shell, /localStorage\.getItem\("freshcartAuthToken"\)/);
+    assert.match(shell, /if\(manager&&hasSavedSession\)manager\.click\(\)/);
+    assert.doesNotMatch(shell, /signed\.style\.display===\"block\"/);
+    assert.match(homepage, /freshcart-app-shell-v1\.js\?v=20261205-task26-address-route-v1/);
+});
