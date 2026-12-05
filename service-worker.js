@@ -47,9 +47,9 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (/.(?:css|js|svg|webmanifest|png|webp|woff2?)$/i.test(url.pathname)) {
+  if (/\\.(?:css|js|svg|webmanifest|png|webp|woff2?)$/i.test(url.pathname)) {
     event.respondWith(
-      caches.match(request).then(cached => {
+      caches.match(request, { ignoreSearch: true }).then(cached => {
         const update = fetch(request).then(response => {
           if (response && response.ok) {
             const copy = response.clone();
