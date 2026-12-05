@@ -42,7 +42,7 @@ test("tag labels are customer-friendly while their original values remain unchan
 
 test("premium toolbar stylesheet is loaded after the existing visual system", () => {
     assert.match(html, /catalogue-discovery-v2\.css\?v=20261205-toolbar-v3/);
-    assert.match(html, /script\.js\?v=20261205-task21-premium-search-v1/);
+    assert.match(html, /script\.js\?v=20261205-task21-search-filters-v2/);
 });
 
 test("toolbar layout adapts to phone widths and reduced-motion preferences", () => {
