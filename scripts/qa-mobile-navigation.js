@@ -53,14 +53,20 @@ async function main() {
   server.stderr.on("data", chunk => { output += chunk.toString(); });
 
   let browser;
+  let page;
   const pageErrors = [];
+  const consoleErrors = [];
   const failedAppRequests = [];
+  const checks = [];
   try {
     const baseUrl = "http://127.0.0.1:" + port;
     await waitForServer(baseUrl, server, () => output);
     browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("console", message => {
+      if (message.type() === "error") consoleErrors.push(message.text());
+    });
     page.on("requestfailed", request => {
       if (request.url().startsWith(baseUrl) && !request.url().includes("/favicon")) {
         failedAppRequests.push(request.url() + " :: " + (request.failure()?.errorText || "failed"));
@@ -95,17 +101,20 @@ async function main() {
     const menu = page.locator("#fc-mobile-menu-toggle");
 
     await menu.click();
+    checks.push("Hamburger opens and is visibly rendered");
     assert.equal(await menu.getAttribute("aria-expanded"), "true", "hamburger must enter expanded state");
     assert.equal(await nav.evaluate(element => getComputedStyle(element).display), "flex",
       "mobile nav must remain visible despite later app-shell stylesheet rules");
     await nav.locator('a[href="#home"]').click();
     await page.waitForFunction(() => location.hash === "#home");
+    checks.push("Home navigation works and closes the menu");
     assert.equal(await menu.getAttribute("aria-expanded"), "false", "menu must close after Home navigation");
 
     await menu.click();
     assert.equal(await nav.evaluate(element => getComputedStyle(element).display), "flex");
     await nav.locator('a[href="#about"]').click();
     await page.waitForFunction(() => location.hash === "#about");
+    checks.push("Our Story navigation works and closes the menu");
     assert.equal(await menu.getAttribute("aria-expanded"), "false", "menu must close after Our Story navigation");
     assert.equal(await page.locator("#about").count(), 1, "Our Story target must exist");
 
@@ -115,6 +124,7 @@ async function main() {
     await page.locator("#fc-account-v9:not([hidden])").waitFor({ state: "visible" });
     const bottomNav = page.locator(".fc-app-bottom-nav");
     await page.waitForFunction(() => document.body.classList.contains("fc-address-manager-open"));
+    checks.push("Account manager hides app navigation while open");
     assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "none",
       "app bottom navigation should be hidden while account manager is open");
 
@@ -123,18 +133,35 @@ async function main() {
     await page.waitForFunction(() => !document.body.classList.contains("fc-address-manager-open"));
     assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "grid",
       "app bottom navigation must be restored after closing account manager");
+    checks.push("Closing account manager restores accessible app navigation");
     assert.equal(await bottomNav.getAttribute("aria-hidden"), "false",
       "restored navigation must be exposed to accessibility services");
 
     assert.deepEqual(pageErrors, [], "no uncaught JavaScript page errors should occur");
     assert.deepEqual(failedAppRequests, [], "local application assets and API requests should not fail");
 
+    fs.mkdirSync(path.join(__dirname, "..", "artifacts"), { recursive: true });
+    await page.screenshot({ path: path.join(__dirname, "..", "artifacts", "task29-mobile-navigation.png"), fullPage: false });
+    fs.writeFileSync(path.join(__dirname, "..", "artifacts", "task29-mobile-navigation-report.json"), JSON.stringify({
+      status: "PASS", viewport: { width: 390, height: 844 }, checks,
+      pageErrors, consoleErrors, failedAppRequests, finalUrl: page.url()
+    }, null, 2));
     console.log("PASS: mobile hamburger expands and its links are visibly rendered.");
     console.log("PASS: Home navigation updates the route and closes the menu.");
     console.log("PASS: Our Story navigation updates the route and closes the menu.");
     console.log("PASS: account manager hides app navigation while open.");
     console.log("PASS: Escape closes account manager and restores visible, accessible bottom navigation.");
     console.log("PASS: no uncaught page errors or failed same-origin requests.");
+  } catch (error) {
+    fs.mkdirSync(path.join(__dirname, "..", "artifacts"), { recursive: true });
+    if (page) {
+      await page.screenshot({ path: path.join(__dirname, "..", "artifacts", "task29-mobile-navigation-failure.png"), fullPage: true }).catch(() => {});
+    }
+    fs.writeFileSync(path.join(__dirname, "..", "artifacts", "task29-mobile-navigation-report.json"), JSON.stringify({
+      status: "FAIL", error: error.stack || error.message, checks,
+      pageErrors, consoleErrors, failedAppRequests, finalUrl: page ? page.url() : null
+    }, null, 2));
+    throw error;
   } finally {
     if (browser) await browser.close();
     if (server.exitCode === null) {
