@@ -112,13 +112,20 @@ async function main() {
 
     await menu.click();
     assert.equal(await nav.evaluate(element => getComputedStyle(element).display), "flex");
+    await page.evaluate(() => {
+      window.__fcScreenChanges = [];
+      new MutationObserver(() => window.__fcScreenChanges.push(document.body.dataset.fcAppScreen || null))
+        .observe(document.body, { attributes: true, attributeFilter: ["data-fc-app-screen"] });
+    });
     await nav.locator('a[href="#about"]').click();
     await page.waitForFunction(() => location.hash === "#about");
     checks.push("Our Story navigation works and closes the menu");
     assert.equal(await menu.getAttribute("aria-expanded"), "false", "menu must close after Our Story navigation");
     assert.equal(await page.locator("#about").count(), 1, "Our Story target must exist");
+    const storyScreenChanges = await page.evaluate(() => window.__fcScreenChanges);
+    console.log("Task 29 screen transitions during Our Story navigation:", JSON.stringify(storyScreenChanges));
     assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "story",
-      "Our Story must switch the app screen out of the hidden storefront sections");
+      "Our Story must switch the app screen out of the hidden storefront sections; transitions: " + JSON.stringify(storyScreenChanges));
     assert.notEqual(await page.locator("#about").evaluate(element => getComputedStyle(element).display), "none",
       "Our Story must be visible when selected");
 
