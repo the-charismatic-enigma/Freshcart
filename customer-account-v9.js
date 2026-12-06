@@ -208,16 +208,13 @@
         openButton.setAttribute("aria-expanded", String(isOpen));
         document.body.classList.toggle("fc-address-manager-open", isOpen);
 
-        // Control the generated app navigation directly so later mobile CSS
-        // rules cannot accidentally make it visible over the address screen.
+        // Use one reversible body state for navigation visibility. Avoid
+        // persistent inline !important styles, which can survive unusual
+        // Android/WebView Back and page-resume paths.
+        document.body.classList.toggle("fc-address-manager-open", isOpen);
         document.querySelectorAll(".fc-app-bottom-nav").forEach(nav => {
-            if (isOpen) {
-                nav.style.setProperty("display", "none", "important");
-                nav.setAttribute("aria-hidden", "true");
-            } else {
-                nav.style.removeProperty("display");
-                nav.removeAttribute("aria-hidden");
-            }
+            nav.setAttribute("aria-hidden", String(isOpen));
+            nav.inert = isOpen;
         });
     }
 
