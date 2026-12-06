@@ -11,12 +11,6 @@ let products = [
 
 const $ = selector => document.querySelector(selector);
 
-// Older Android System WebView versions may not implement replaceChildren().
-function fcClearChildren(element) {
-    if (!element) return;
-    while (element.firstChild) element.removeChild(element.firstChild);
-}
-
 const productGrid = $("#product-grid");
 const cartCount = $("#cart-count");
 const cartOverlay = $("#cart-overlay");
@@ -141,7 +135,7 @@ function fcRefreshCategoryButtons() {
         activeCategory = "All";
     }
 
-    fcClearChildren(container);
+    container.textContent = "";
 
     uniqueCategories.forEach(category => {
         const button = document.createElement("button");
@@ -168,7 +162,7 @@ function setCatalogueStatus(kind, message, actionLabel) {
         if (productGrid && productGrid.parentNode) productGrid.parentNode.insertBefore(box, productGrid);
     }
     box.dataset.state = kind || "info";
-    fcClearChildren(box);
+    box.textContent = "";
     if (message) {
         const copy = document.createElement("span");
         copy.textContent = message;
@@ -441,7 +435,7 @@ function fcRenderSearchSuggestions(query) {
     if (!panel || !input) return;
     const matches = fcGetSearchSuggestions(query);
     input.removeAttribute("aria-activedescendant");
-    fcClearChildren(panel);
+    panel.textContent = "";
     const heading = document.createElement("div");
     heading.className = "fc-suggestion-heading";
     heading.textContent = String(query || "").trim() ? "MATCHING PRODUCTS" : "POPULAR PICKS";
@@ -525,7 +519,7 @@ function fcSetFilterPanelOpen(open) {
 function fcRenderActiveFilterChips() {
     const container = $("#fc-active-filters");
     if (!container) return;
-    fcClearChildren(container);
+    container.textContent = "";
     const active = [];
     if (searchTerm) active.push({ key: "search", label: "Search: " + $("#fc-search").value.trim() });
     if (activeCategory !== "All") active.push({ key: "category", label: activeCategory });
