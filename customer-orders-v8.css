@@ -156,3 +156,81 @@ main.fc-orders-mode>section:not(#fc-customer-orders-v8){display:none!important}m
   #fc-customer-orders-v8 .fc-orders-stat strong { font-size: 25px; }
   #fc-customer-orders-v8 .fc-orders-stat small { font-size: 9px; }
 }
+
+
+/* Premium vertical order overview — replaces the cramped metric grid. */
+#fc-customer-orders-v8 { overflow-x: clip; }
+#fc-customer-orders-v8 .fc-orders-summary-heading {
+  display:flex; flex-direction:column; gap:6px; margin:0 0 15px;
+}
+#fc-customer-orders-v8 .fc-orders-summary-heading span {
+  color:var(--green); font:700 9px/1.4 "DM Sans",sans-serif;
+  letter-spacing:2px; text-transform:uppercase;
+}
+#fc-customer-orders-v8 .fc-orders-summary-heading p {
+  margin:0; color:var(--muted); font:12px/1.65 "DM Sans",sans-serif;
+}
+#fc-customer-orders-v8 .fc-orders-summary {
+  display:flex !important; flex-direction:column; align-items:stretch;
+  gap:11px; width:100%; margin:0 0 46px;
+}
+#fc-customer-orders-v8 .fc-orders-stat {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto; align-items:center; column-gap:22px;
+  width:100%; min-width:0; min-height:104px; padding:21px 26px;
+  overflow:hidden; background:linear-gradient(110deg,#fff 0%,#fff 72%,#f7f8f2 100%);
+  border:1px solid #e3e8df; border-left:3px solid #78976c;
+  border-radius:12px; box-shadow:0 8px 24px rgba(25,55,38,.045);
+  transition:border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+#fc-customer-orders-v8 .fc-orders-stat:hover {
+  border-color:#cbd8c5; border-left-color:var(--green);
+  box-shadow:0 12px 28px rgba(25,55,38,.075); transform:translateY(-1px);
+}
+#fc-customer-orders-v8 .fc-orders-stat span {
+  grid-column:1; grid-row:1; display:block; min-width:0;
+  color:var(--green-dark); font:600 14px/1.4 "DM Sans",sans-serif;
+  letter-spacing:.1px; text-transform:none; overflow-wrap:anywhere;
+}
+#fc-customer-orders-v8 .fc-orders-stat small {
+  grid-column:1; grid-row:2; display:block; min-width:0; margin-top:5px;
+  color:var(--muted); font:11px/1.55 "DM Sans",sans-serif;
+  overflow-wrap:anywhere;
+}
+#fc-customer-orders-v8 .fc-orders-stat strong {
+  grid-column:2; grid-row:1 / span 2; display:block; min-width:54px;
+  margin:0; color:var(--green); text-align:right;
+  font:500 38px/1 "Playfair Display",serif; font-variant-numeric:tabular-nums;
+}
+#fc-customer-orders-v8 .fc-orders-history { padding-top:2px; }
+#fc-customer-orders-v8 .fc-orders-toolbar { margin-bottom:22px; }
+#fc-customer-orders-v8 .fc-orders-toolbar h3 {
+  font:600 25px/1.25 "Playfair Display",serif; letter-spacing:-.2px;
+}
+#fc-customer-orders-v8 .fc-orders-tools { align-items:center; }
+#fc-customer-orders-v8 .fc-orders-search { min-width:0; }
+#fc-customer-orders-v8 .fc-orders-filters { min-width:0; }
+#fc-customer-orders-v8 .fc-order-card { min-width:0; }
+@media(max-width:760px) {
+  #fc-customer-orders-v8 { padding:48px 5% 76px; }
+  #fc-customer-orders-v8 .fc-orders-heading { gap:18px; margin-bottom:25px; }
+  #fc-customer-orders-v8 .fc-orders-heading h2 { font-size:40px; }
+  #fc-customer-orders-v8 .fc-orders-demo-note { padding:15px 16px; margin-bottom:28px; }
+  #fc-customer-orders-v8 .fc-orders-summary { gap:10px; margin-bottom:40px; }
+  #fc-customer-orders-v8 .fc-orders-stat { min-height:94px; padding:19px 20px; column-gap:14px; }
+  #fc-customer-orders-v8 .fc-orders-stat span { font-size:13px; }
+  #fc-customer-orders-v8 .fc-orders-stat small { font-size:10px; }
+  #fc-customer-orders-v8 .fc-orders-stat strong { min-width:48px; font-size:34px; }
+  #fc-customer-orders-v8 .fc-orders-toolbar { gap:13px; }
+  #fc-customer-orders-v8 .fc-orders-toolbar h3 { font-size:23px; }
+  #fc-customer-orders-v8 .fc-orders-tools { gap:12px; }
+  #fc-customer-orders-v8 .fc-orders-filters { display:flex; flex-wrap:wrap; gap:7px; overflow:visible; }
+  #fc-customer-orders-v8 .fc-orders-filters button { padding:9px 13px; }
+}
+@media(max-width:380px) {
+  #fc-customer-orders-v8 { padding-left:16px; padding-right:16px; }
+  #fc-customer-orders-v8 .fc-orders-stat { min-height:88px; padding:17px 16px; }
+  #fc-customer-orders-v8 .fc-orders-stat span { font-size:12px; }
+  #fc-customer-orders-v8 .fc-orders-stat small { font-size:9px; }
+  #fc-customer-orders-v8 .fc-orders-stat strong { font-size:31px; }
+}
