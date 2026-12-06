@@ -222,7 +222,6 @@
             navs.forEach(nav => {
                 nav.inert = false;
                 nav.setAttribute("aria-hidden", "false");
-                nav.style.removeProperty("display");
                 nav.style.removeProperty("visibility");
                 nav.style.removeProperty("pointer-events");
             });
