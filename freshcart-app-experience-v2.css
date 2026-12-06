@@ -305,3 +305,20 @@ body.fc-app-experience-v2 .navbar .nav-links.is-open a:focus-visible {
 body.fc-app-experience-v2[data-fc-app-screen="story"] .story-section {
   display: block !important;
 }
+
+
+/* Task 29 recovery: make every app screen explicit and recoverable on older WebViews. */
+body.fc-app-experience-v2[data-fc-app-screen="story"] main > #about.story-section {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+body.fc-app-experience-v2:not(.fc-address-manager-open) .fc-app-bottom-nav-v2 {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+body.fc-app-experience-v2.fc-address-manager-open .fc-app-bottom-nav-v2 {
+  display: none !important;
+}

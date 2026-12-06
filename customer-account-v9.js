@@ -204,27 +204,29 @@
 
     function setManagerOpen(isOpen) {
         const body = document.body;
-        if (isOpen) {
-            panel.dataset.fcReturnScreen = body.dataset.fcAppScreen || "home";
-        }
+        const navs = document.querySelectorAll(".fc-app-bottom-nav");
+        if (isOpen) panel.dataset.fcReturnScreen = body.dataset.fcAppScreen || "home";
         panel.hidden = !isOpen;
         panel.setAttribute("aria-hidden", String(!isOpen));
         openButton.setAttribute("aria-expanded", String(isOpen));
-
-        // The app's account overlay is closed before the address manager opens.
-        // Restore a visible storefront screen when Android Back closes the
-        // manager, rather than leaving the app on the now-hidden "account" screen.
-        if (!isOpen && body.classList.contains("fc-app-experience-v2")) {
-            const returnScreen = panel.dataset.fcReturnScreen || "home";
-            body.dataset.fcAppScreen = returnScreen === "account" ? "home" : returnScreen;
-            body.classList.remove("fc-account-open");
-        }
-
         body.classList.toggle("fc-address-manager-open", isOpen);
-        document.querySelectorAll(".fc-app-bottom-nav").forEach(nav => {
-            nav.setAttribute("aria-hidden", String(isOpen));
+        navs.forEach(nav => {
             nav.inert = isOpen;
+            nav.setAttribute("aria-hidden", String(isOpen));
         });
+        if (!isOpen && body.classList.contains("fc-app-experience-v2")) {
+            const saved = panel.dataset.fcReturnScreen || "home";
+            const screen = ["home", "shop", "orders", "story"].includes(saved) ? saved : "home";
+            body.dataset.fcAppScreen = screen;
+            body.classList.remove("fc-account-open", "fc-cart-open", "fc-address-manager-open");
+            navs.forEach(nav => {
+                nav.inert = false;
+                nav.setAttribute("aria-hidden", "false");
+                nav.style.removeProperty("visibility");
+                nav.style.removeProperty("pointer-events");
+            });
+            window.dispatchEvent(new CustomEvent("freshcart:screen-restored", { detail: { screen } }));
+        }
     }
 
     openButton.addEventListener("click", async () => {

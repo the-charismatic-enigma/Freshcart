@@ -100,7 +100,7 @@ test("customer scripts defer execution while preserving dependency order", () =>
         "product-filters.js",
         "script.js?v=20261205-task21-search-filters-v2",
         "professional-navigation-v1.js",
-        "customer-account-v9.js?v=20261205-task28-direct-nav-hide",
+        "customer-account-v9.js?v=20261206-task29-state-recovery2",
         "customer-orders-v8.js?v=20261127-1",
         "freshcart-v9.js",
         "freshcart-v9-part3.js?v=20261127-planner-v1",

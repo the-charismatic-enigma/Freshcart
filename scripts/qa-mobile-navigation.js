@@ -192,18 +192,27 @@ async function main() {
     assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "none",
       "app bottom navigation should be hidden while account manager is open");
 
-    await page.keyboard.press("Escape");
+    await page.locator("#fc-account-v9 .fc-v9-close").click();
     await page.locator("#fc-account-v9[hidden]").waitFor({ state: "attached" });
     await page.waitForFunction(() => !document.body.classList.contains("fc-address-manager-open"));
     assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "grid",
       "app bottom navigation must be restored after closing account manager");
-    checks.push("Closing account manager restores accessible app navigation");
+    checks.push("X button closes account manager and restores accessible app navigation");
     assert.equal(await bottomNav.getAttribute("aria-hidden"), "false",
       "restored navigation must be exposed to accessibility services");
     assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "home",
       "closing the address manager must restore a visible storefront screen");
     assert.notEqual(await page.locator("#home").evaluate(element => getComputedStyle(element).display), "none",
       "the Home screen must not remain blank after account manager closes");
+    await menu.click();
+    await nav.locator('a[href="#about"]').click();
+    assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "story",
+      "Our Story must still be selectable after closing Account settings");
+    assert.equal(await page.locator("#about").evaluate(element => getComputedStyle(element).display), "grid",
+      "Our Story must be rendered as a visible grid after Account settings closes");
+    assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "grid",
+      "bottom navigation must remain visible after navigating to Our Story");
+    checks.push("Our Story remains visible and bottom navigation remains usable after account close");
 
     assert.deepEqual(pageErrors, [], "no uncaught JavaScript page errors should occur");
     assert.deepEqual(failedAppRequests, [], "local application assets and API requests should not fail");
@@ -220,7 +229,7 @@ async function main() {
     console.log("PASS: Categories restores Home after switching screens.");
     console.log("PASS: Home restores Home after visiting Shop.");
     console.log("PASS: account manager hides app navigation while open.");
-    console.log("PASS: Escape closes account manager and restores visible, accessible bottom navigation.");
+    console.log("PASS: X closes account manager, then Our Story remains visible and bottom navigation remains usable.");
     console.log("PASS: no uncaught page errors or failed same-origin requests.");
   } catch (error) {
     fs.mkdirSync(path.join(__dirname, "..", "artifacts"), { recursive: true });
