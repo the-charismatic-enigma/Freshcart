@@ -87,3 +87,72 @@ main.fc-orders-mode>section:not(#fc-customer-orders-v8){display:none!important}m
   .fc-order-step strong{font-size:11px;line-height:1.4;min-height:0}
   .fc-order-step small{font-size:9px;margin-top:3px}
 }
+
+
+/* Mobile My Orders summary: four independent, readable metric cards. */
+#fc-customer-orders-v8,
+#fc-customer-orders-v8 * { box-sizing: border-box; }
+#fc-customer-orders-v8 { width: 100%; min-width: 0; overflow-x: clip; }
+#fc-customer-orders-v8 .fc-orders-heading,
+#fc-customer-orders-v8 .fc-orders-demo-note,
+#fc-customer-orders-v8 .fc-orders-summary,
+#fc-customer-orders-v8 .fc-orders-history { min-width: 0; max-width: 100%; }
+#fc-customer-orders-v8 .fc-orders-demo-note { flex-wrap: wrap; }
+#fc-customer-orders-v8 .fc-orders-demo-note span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+#fc-customer-orders-v8 .fc-orders-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+#fc-customer-orders-v8 .fc-orders-stat {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#fc-customer-orders-v8 .fc-orders-stat span,
+#fc-customer-orders-v8 .fc-orders-stat small {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+#fc-customer-orders-v8 .fc-orders-stat strong {
+  font-size: clamp(25px, 3vw, 34px);
+  line-height: 1.15;
+}
+#fc-customer-orders-v8 .fc-orders-toolbar,
+#fc-customer-orders-v8 .fc-orders-toolbar-actions,
+#fc-customer-orders-v8 .fc-orders-tools { min-width: 0; }
+#fc-customer-orders-v8 .fc-orders-toolbar-actions small { overflow-wrap: anywhere; }
+#fc-customer-orders-v8 .fc-orders-filters { min-width: 0; max-width: 100%; }
+#fc-customer-orders-v8 .fc-orders-search { min-width: 0; }
+#fc-customer-orders-v8 .fc-order-card { min-width: 0; }
+#fc-customer-orders-v8 .fc-order-card-main,
+#fc-customer-orders-v8 .fc-order-card-meta { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  #fc-customer-orders-v8 .fc-orders-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  #fc-customer-orders-v8 .fc-orders-stat {
+    padding: 16px;
+    border-radius: 12px;
+  }
+  #fc-customer-orders-v8 .fc-orders-stat span { font-size: 11px; }
+  #fc-customer-orders-v8 .fc-orders-stat strong {
+    margin: 8px 0 4px;
+    font-size: 29px;
+  }
+  #fc-customer-orders-v8 .fc-orders-stat small { font-size: 10px; }
+  #fc-customer-orders-v8 .fc-orders-toolbar { width: 100%; }
+  #fc-customer-orders-v8 .fc-orders-toolbar-actions { gap: 10px; }
+}
+@media (max-width: 360px) {
+  #fc-customer-orders-v8 { padding-left: 16px; padding-right: 16px; }
+  #fc-customer-orders-v8 .fc-orders-summary { gap: 9px; }
+  #fc-customer-orders-v8 .fc-orders-stat { padding: 13px 12px; }
+  #fc-customer-orders-v8 .fc-orders-stat span { font-size: 10px; }
+  #fc-customer-orders-v8 .fc-orders-stat strong { font-size: 25px; }
+  #fc-customer-orders-v8 .fc-orders-stat small { font-size: 9px; }
+}
