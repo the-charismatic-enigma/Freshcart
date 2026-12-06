@@ -158,6 +158,10 @@ async function main() {
       "Our Story must switch the app screen out of the hidden storefront sections; transitions: " + JSON.stringify(storyScreenChanges) + "; nav trace: " + JSON.stringify(storyNavTrace));
     assert.notEqual(await page.locator("#about").evaluate(element => getComputedStyle(element).display), "none",
       "Our Story must be visible when selected");
+    await page.evaluate(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "story",
+      "Unrelated browser history events must not force the app back to Shop");
+    checks.push("Unrelated history events preserve the selected Story screen");
 
     await menu.click();
     await nav.locator('a[href="#categories"]').click();
