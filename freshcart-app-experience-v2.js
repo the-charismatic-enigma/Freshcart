@@ -39,6 +39,8 @@
     if (!["home", "shop", "orders", "account", "story"].includes(screen)) return;
     body.dataset.fcAppScreen = screen;
     const panel = $("#fc-app-account");
+    const storySection = $("#about");
+    if (storySection) storySection.style.display = screen === "story" ? "grid" : "none";
     const accountOpen = screen === "account" && Boolean(panel);
     body.classList.toggle("fc-account-open", accountOpen);
     if (panel) panel.setAttribute("aria-hidden", accountOpen ? "false" : "true");
