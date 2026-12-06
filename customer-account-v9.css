@@ -52,3 +52,23 @@
 
 /* Temporarily dismiss app navigation while the profile and address manager is open. */
 body.fc-app-shell.fc-address-manager-open .fc-app-bottom-nav{display:none!important}
+
+ 
+/* Account settings and explicit session controls. */
+.fc-v9-session {
+    display:flex;align-items:center;justify-content:space-between;gap:18px;
+    margin-top:22px;padding:18px;border:1px solid #eadbd4;border-radius:14px;
+    background:linear-gradient(135deg,#fffaf7,#f8f5ef);
+}
+.fc-v9-session h4 {margin:5px 0;color:#263b2d;font-size:15px;}
+.fc-v9-session p {margin:0;max-width:38em;color:#6c756d;font-size:12px;line-height:1.6;}
+.fc-v9-signout {
+    flex:0 0 auto;padding:11px 17px!important;border:1px solid #e5c8bf!important;
+    border-radius:9px!important;background:#fff!important;color:#9a4535!important;
+    font:inherit!important;font-size:12px!important;font-weight:800!important;
+}
+.fc-v9-signout:hover {background:#fff2ee!important;border-color:#d9a99b!important;}
+@media(max-width:520px) {
+    .fc-v9-session {align-items:stretch;flex-direction:column;gap:12px;padding:15px;}
+    .fc-v9-signout {width:100%;}
+}

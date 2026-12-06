@@ -2076,6 +2076,14 @@ fcV41LoadProducts();
     });
 
     document.getElementById("fc-auth-logout").addEventListener("click", () => {
+        // Keep Android background order notifications aligned with explicit sign-out.
+        try {
+            if (window.FreshCartNative && typeof window.FreshCartNative.clearAuthToken === "function") {
+                window.FreshCartNative.clearAuthToken();
+            }
+        } catch (error) {
+            console.warn("FreshCart native sign-out sync was unavailable.", error);
+        }
         localStorage.removeItem(tokenKey);
         customer = null;
         loginForm.reset();

@@ -30,7 +30,7 @@
     openButton.type = "button";
     openButton.id = "fc-account-v9-open";
     openButton.className = "fc-account-v9-open";
-    openButton.textContent = "Manage profile & addresses";
+    openButton.textContent = "Account settings";
 
     const panel = document.createElement("section");
     panel.id = "fc-account-v9";
@@ -38,7 +38,7 @@
     panel.hidden = true;
     panel.innerHTML = `
         <div class="fc-v9-heading">
-            <div><span class="fc-v9-kicker">YOUR ACCOUNT</span><h3>Profile & addresses</h3><p>Keep your delivery details ready for a smoother checkout.</p></div>
+            <div><span class="fc-v9-kicker">YOUR ACCOUNT</span><h3>Account settings</h3><p>Manage your profile and saved delivery details in one place.</p></div>
             <button type="button" class="fc-v9-close" aria-label="Close account manager">×</button>
         </div>
         <p class="fc-v9-message" role="status" aria-live="polite"></p>
@@ -65,6 +65,10 @@
                 <button type="button" class="fc-v9-cancel-edit" hidden>Cancel edit</button>
             </div>
         </form>
+        <section class="fc-v9-session" aria-label="Account session">
+            <div><span class="fc-v9-kicker">ACCOUNT SESSION</span><h4>Signed in to FreshCart</h4><p>Sign out safely on this device. Your saved profile, addresses and order history remain on your demo account.</p></div>
+            <button type="button" class="fc-v9-signout">Sign out</button>
+        </section>
     `;
 
     const logout = document.getElementById("fc-auth-logout");
@@ -80,6 +84,7 @@
     const formTitle = panel.querySelector(".fc-v9-form-title");
     const saveButton = panel.querySelector(".fc-v9-save-address");
     const cancelButton = panel.querySelector(".fc-v9-cancel-edit");
+    const settingsSignOut = panel.querySelector(".fc-v9-signout");
     let addresses = [];
     let editingId = null;
     let busy = false;
@@ -222,6 +227,7 @@
         if (shouldOpen) await loadAccount();
     });
     panel.querySelector(".fc-v9-close").addEventListener("click", () => setManagerOpen(false));
+    settingsSignOut.addEventListener("click", () => { if (logout) logout.click(); });
     document.addEventListener("keydown", event => {
         if (event.key === "Escape" && !panel.hidden) setManagerOpen(false);
     });
