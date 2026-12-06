@@ -124,8 +124,26 @@ async function main() {
     assert.equal(await nav.evaluate(element => getComputedStyle(element).display), "flex");
     await page.evaluate(() => {
       window.__fcScreenChanges = [];
-      new MutationObserver(() => window.__fcScreenChanges.push(document.body.dataset.fcAppScreen || null))
-        .observe(document.body, { attributes: true, attributeFilter: ["data-fc-app-screen"] });
+      window.__fcNavTrace = [];
+      new MutationObserver(records => {
+        for (const record of records) {
+          window.__fcScreenChanges.push({
+            previous: record.oldValue,
+            current: document.body.getAttribute("data-fc-app-screen")
+          });
+        }
+      }).observe(document.body, {
+        attributes: true,
+        attributeFilter: ["data-fc-app-screen"],
+        attributeOldValue: true
+      });
+      document.querySelector("#primary-navigation").addEventListener("click", event => {
+        const link = event.target.closest('a[href^="#"]');
+        if (link) window.__fcNavTrace.push({
+          href: link.getAttribute("href"),
+          screenAfterNavigationHandler: document.body.dataset.fcAppScreen || null
+        });
+      });
     });
     await nav.locator('a[href="#about"]').click();
     await page.waitForFunction(() => location.hash === "#about");
@@ -133,9 +151,11 @@ async function main() {
     assert.equal(await menu.getAttribute("aria-expanded"), "false", "menu must close after Our Story navigation");
     assert.equal(await page.locator("#about").count(), 1, "Our Story target must exist");
     const storyScreenChanges = await page.evaluate(() => window.__fcScreenChanges);
+    const storyNavTrace = await page.evaluate(() => window.__fcNavTrace);
     console.log("Task 29 screen transitions during Our Story navigation:", JSON.stringify(storyScreenChanges));
+    console.log("Task 29 hamburger click trace:", JSON.stringify(storyNavTrace));
     assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "story",
-      "Our Story must switch the app screen out of the hidden storefront sections; transitions: " + JSON.stringify(storyScreenChanges));
+      "Our Story must switch the app screen out of the hidden storefront sections; transitions: " + JSON.stringify(storyScreenChanges) + "; nav trace: " + JSON.stringify(storyNavTrace));
     assert.notEqual(await page.locator("#about").evaluate(element => getComputedStyle(element).display), "none",
       "Our Story must be visible when selected");
 
