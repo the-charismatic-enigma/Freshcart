@@ -62,6 +62,8 @@ test("mobile navigation opens, follows Shop, closes, and supports Escape/desktop
         addEventListener(type, callback) { documentListeners.set(type, callback); }
     };
 
+    document.body.classList.add("fc-app-experience-v2");
+
     const windowListeners = new Map();
     const window = {
         innerWidth: 390,
