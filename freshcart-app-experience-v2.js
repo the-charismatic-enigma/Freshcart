@@ -71,6 +71,24 @@
   }
 
   document.addEventListener("click", event => {
+    // The hamburger is a section navigator while the app shell hides whole
+    // storefront screens. Switch screen state in capture phase before the
+    // navigation handler scrolls, so Android WebView never targets a hidden
+    // section.
+    const menuLink = event.target.closest("#primary-navigation a[href^='#']");
+    if (menuLink) {
+      const menuScreens = {
+        "#home": "home",
+        "#categories": "home",
+        "#products": "shop",
+        "#product-grid": "shop",
+        "#about": "story",
+        "#my-orders": "orders"
+      };
+      const screen = menuScreens[menuLink.getAttribute("href")];
+      if (screen) setScreen(screen, { scroll: false });
+    }
+
     const categoryCard = event.target.closest("[data-category-collection]");
     if (categoryCard) setScreen("shop", { scroll: false });
     const productLink = event.target.closest('a[href="#products"], a[href="#product-grid"]');
