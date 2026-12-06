@@ -72,7 +72,10 @@ test("mobile navigation opens, follows Shop, closes, and supports Escape/desktop
     };
 
     const source = fs.readFileSync(path.join(__dirname, "..", "professional-navigation-v1.js"), "utf8");
-    vm.runInNewContext(source, { document, window, decodeURIComponent, IntersectionObserver: undefined });
+    vm.runInNewContext(source, {
+        document, window, decodeURIComponent, IntersectionObserver: undefined,
+        requestAnimationFrame(callback) { callback(); }
+    });
 
     const toggle = header.toggle;
     assert.ok(toggle, "hamburger button is inserted");
