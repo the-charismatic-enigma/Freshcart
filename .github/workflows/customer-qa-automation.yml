@@ -52,6 +52,9 @@ jobs:
       - name: Verify premium shopping cart accuracy and checkout review
         run: node scripts/qa-shopping-cart.js
 
+      - name: Verify mobile navigation and account overlay recovery
+        run: node scripts/qa-mobile-navigation.js
+
   live-mobile-lighthouse:
     name: Live mobile Lighthouse audit and diagnostics
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
