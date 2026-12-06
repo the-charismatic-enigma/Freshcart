@@ -302,7 +302,11 @@
     if (id) {
       const product = getProduct(id);
       if (product) render(product);
-    } else closePage(false);
+    } else if (!page.hidden || currentProductId !== null) {
+      // A normal storefront history/hash change must not force the app back
+      // to Shop. Only close the product page when that page is actually open.
+      closePage(false);
+    }
   });
 
   function openInitialRoute() {

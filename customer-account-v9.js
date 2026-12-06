@@ -123,7 +123,7 @@
     }
 
     function renderAddresses() {
-        addressList.replaceChildren();
+        addressList.textContent = "";
         count.textContent = addresses.length + (addresses.length === 1 ? " address" : " addresses");
 
         if (!addresses.length) {
@@ -203,13 +203,24 @@
     panel.setAttribute("aria-hidden", "true");
 
     function setManagerOpen(isOpen) {
+        const body = document.body;
+        if (isOpen) {
+            panel.dataset.fcReturnScreen = body.dataset.fcAppScreen || "home";
+        }
         panel.hidden = !isOpen;
         panel.setAttribute("aria-hidden", String(!isOpen));
         openButton.setAttribute("aria-expanded", String(isOpen));
-        // Use one reversible body state for navigation visibility. Avoid
-        // persistent inline !important styles, which can survive unusual
-        // Android/WebView Back and page-resume paths.
-        document.body.classList.toggle("fc-address-manager-open", isOpen);
+
+        // The app's account overlay is closed before the address manager opens.
+        // Restore a visible storefront screen when Android Back closes the
+        // manager, rather than leaving the app on the now-hidden "account" screen.
+        if (!isOpen && body.classList.contains("fc-app-experience-v2")) {
+            const returnScreen = panel.dataset.fcReturnScreen || "home";
+            body.dataset.fcAppScreen = returnScreen === "account" ? "home" : returnScreen;
+            body.classList.remove("fc-account-open");
+        }
+
+        body.classList.toggle("fc-address-manager-open", isOpen);
         document.querySelectorAll(".fc-app-bottom-nav").forEach(nav => {
             nav.setAttribute("aria-hidden", String(isOpen));
             nav.inert = isOpen;

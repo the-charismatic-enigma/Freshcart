@@ -299,3 +299,9 @@ body.fc-app-experience-v2 .navbar .nav-links.is-open a:focus-visible {
     color: var(--fc-app-ink);
   }
 }
+
+
+/* Task 29 compatibility: restore section navigation as real app screens. */
+body.fc-app-experience-v2[data-fc-app-screen="story"] .story-section {
+  display: block !important;
+}

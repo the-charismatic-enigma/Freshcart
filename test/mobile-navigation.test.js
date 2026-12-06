@@ -50,6 +50,7 @@ test("mobile navigation opens, follows Shop, closes, and supports Escape/desktop
 
     const documentListeners = new Map();
     const document = {
+        body: { classList: new FakeClassList(), dataset: {} },
         querySelector(selector) {
             if (selector === ".navbar") return header;
             if (selector === "#primary-navigation") return nav;
@@ -61,16 +62,22 @@ test("mobile navigation opens, follows Shop, closes, and supports Escape/desktop
         addEventListener(type, callback) { documentListeners.set(type, callback); }
     };
 
+    document.body.classList.add("fc-app-experience-v2");
+
     const windowListeners = new Map();
     const window = {
         innerWidth: 390,
         location: { hash: "" },
         matchMedia: () => ({ matches: false }),
-        addEventListener(type, callback) { windowListeners.set(type, callback); }
+        addEventListener(type, callback) { windowListeners.set(type, callback); },
+        requestAnimationFrame(callback) { callback(); }
     };
 
     const source = fs.readFileSync(path.join(__dirname, "..", "professional-navigation-v1.js"), "utf8");
-    vm.runInNewContext(source, { document, window, decodeURIComponent, IntersectionObserver: undefined });
+    vm.runInNewContext(source, {
+        document, window, decodeURIComponent, IntersectionObserver: undefined,
+        requestAnimationFrame(callback) { callback(); }
+    });
 
     const toggle = header.toggle;
     assert.ok(toggle, "hamburger button is inserted");
@@ -89,6 +96,7 @@ test("mobile navigation opens, follows Shop, closes, and supports Escape/desktop
 
     assert.equal(prevented, true, "Shop click takes the explicit navigation path");
     assert.equal(window.location.hash, "#products", "Shop updates the URL hash");
+    assert.equal(document.body.dataset.fcAppScreen, "shop", "Shop switches the app to the Shop screen");
     assert.equal(shopTarget.scrollCalls.length, 1, "Shop scrolls to the products section");
     assert.equal(shopTarget.scrollCalls[0].block, "start");
     assert.equal(nav.classList.contains("is-open"), false, "menu closes after choosing Shop");

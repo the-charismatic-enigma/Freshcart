@@ -38,13 +38,32 @@
       if (!link) return;
       const href = link.getAttribute("href");
       closeMenu();
-      if (!href || href === "#" || href === "#my-orders") return;
-      const target = document.getElementById(decodeURIComponent(href.slice(1)));
+      if (!href || href === "#" || href === "#native-orders") return;
+
+      const screenByHash = {
+        "#home": "home",
+        "#categories": "home",
+        "#products": "shop",
+        "#product-grid": "shop",
+        "#about": "story",
+        "#my-orders": "orders"
+      };
+      const nextScreen = screenByHash[href];
+      if (nextScreen) document.body.dataset.fcAppScreen = nextScreen;
+
+      const targetId = href === "#my-orders" ? "fc-customer-orders-v8" : decodeURIComponent(href.slice(1));
+      const target = document.getElementById(targetId);
       if (!target) return;
       event.preventDefault();
       if (window.location.hash !== href) window.location.hash = href;
+
       const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-      target.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      // The app stylesheet switches whole screens. Wait for that display state
+      // to apply before scrolling, otherwise Android WebView can scroll to a
+      // section that is still display:none.
+      requestAnimationFrame(() => {
+        target.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      });
     });
 
     document.addEventListener("keydown", event => {
