@@ -204,7 +204,8 @@ async function main() {
       "closing the address manager must restore a visible storefront screen");
     assert.notEqual(await page.locator("#home").evaluate(element => getComputedStyle(element).display), "none",
       "the Home screen must not remain blank after account manager closes");
-    await page.locator("#primary-navigation a[href=\"#about\"]").click();
+    await menu.click();
+    await nav.locator('a[href="#about"]').click();
     assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "story",
       "Our Story must still be selectable after closing Account settings");
     assert.equal(await page.locator("#about").evaluate(element => getComputedStyle(element).display), "grid",
