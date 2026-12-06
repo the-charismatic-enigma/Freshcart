@@ -117,9 +117,32 @@ async function main() {
     checks.push("Our Story navigation works and closes the menu");
     assert.equal(await menu.getAttribute("aria-expanded"), "false", "menu must close after Our Story navigation");
     assert.equal(await page.locator("#about").count(), 1, "Our Story target must exist");
+    assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "story",
+      "Our Story must switch the app screen out of the hidden storefront sections");
+    assert.notEqual(await page.locator("#about").evaluate(element => getComputedStyle(element).display), "none",
+      "Our Story must be visible when selected");
+
+    await menu.click();
+    await nav.locator('a[href="#categories"]').click();
+    await page.waitForFunction(() => location.hash === "#categories");
+    assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "home",
+      "Categories must restore the Home screen before scrolling");
+    assert.notEqual(await page.locator("#categories").evaluate(element => getComputedStyle(element).display), "none",
+      "Categories must be visible when selected");
+    checks.push("Categories navigation restores the visible Home screen");
+
+    await page.locator(".fc-app-bottom-nav-v2 [data-dest='shop']").click();
+    assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "shop");
+    await menu.click();
+    await nav.locator('a[href="#home"]').click();
+    await page.waitForFunction(() => location.hash === "#home");
+    assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "home",
+      "Home must switch back from Shop rather than scroll to a hidden section");
+    checks.push("Home navigation restores Home after visiting Shop");
 
     const accountOpen = page.locator("#fc-account-v9-open");
     await accountOpen.waitFor({ state: "visible" });
+    await page.locator("body").evaluate(body => { body.dataset.fcAppScreen = "account"; });
     await accountOpen.click();
     await page.locator("#fc-account-v9:not([hidden])").waitFor({ state: "visible" });
     const bottomNav = page.locator(".fc-app-bottom-nav");
@@ -136,6 +159,10 @@ async function main() {
     checks.push("Closing account manager restores accessible app navigation");
     assert.equal(await bottomNav.getAttribute("aria-hidden"), "false",
       "restored navigation must be exposed to accessibility services");
+    assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "home",
+      "closing the address manager must restore a visible storefront screen");
+    assert.notEqual(await page.locator("#home").evaluate(element => getComputedStyle(element).display), "none",
+      "the Home screen must not remain blank after account manager closes");
 
     assert.deepEqual(pageErrors, [], "no uncaught JavaScript page errors should occur");
     assert.deepEqual(failedAppRequests, [], "local application assets and API requests should not fail");
@@ -148,7 +175,9 @@ async function main() {
     }, null, 2));
     console.log("PASS: mobile hamburger expands and its links are visibly rendered.");
     console.log("PASS: Home navigation updates the route and closes the menu.");
-    console.log("PASS: Our Story navigation updates the route and closes the menu.");
+    console.log("PASS: Our Story navigation updates the route, becomes visible, and closes the menu.");
+    console.log("PASS: Categories restores Home after switching screens.");
+    console.log("PASS: Home restores Home after visiting Shop.");
     console.log("PASS: account manager hides app navigation while open.");
     console.log("PASS: Escape closes account manager and restores visible, accessible bottom navigation.");
     console.log("PASS: no uncaught page errors or failed same-origin requests.");
