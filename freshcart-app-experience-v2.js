@@ -36,7 +36,7 @@
   };
 
   function setScreen(screen, options = {}) {
-    if (!["home", "shop", "orders", "account"].includes(screen)) return;
+    if (!["home", "shop", "orders", "account", "story"].includes(screen)) return;
     body.dataset.fcAppScreen = screen;
     const panel = $("#fc-app-account");
     const accountOpen = screen === "account" && Boolean(panel);
