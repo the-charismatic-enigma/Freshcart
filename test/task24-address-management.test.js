@@ -70,7 +70,9 @@ test("Task 27 hides the app bottom navigation while the profile and address mana
     const source = read("customer-account-v9.js");
     assert.match(source, /function setManagerOpen\(isOpen\)/);
     assert.match(source, /querySelectorAll\("\.fc-app-bottom-nav"\)/);
-    assert.match(source, /style\.setProperty\("display", "none", "important"\)/);
-    assert.match(source, /style\.removeProperty\("display"\)/);
+    assert.match(source, /classList\.toggle\("fc-address-manager-open", isOpen\)/);
+    assert.match(source, /nav\.inert = isOpen/);
+    assert.doesNotMatch(source, /style\.setProperty\("display", "none", "important"\)/);
+    assert.doesNotMatch(source, /style\.removeProperty\("display"\)/);
     assert.match(source, /setManagerOpen\(false\)/);
 });
