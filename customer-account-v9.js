@@ -206,8 +206,6 @@
         panel.hidden = !isOpen;
         panel.setAttribute("aria-hidden", String(!isOpen));
         openButton.setAttribute("aria-expanded", String(isOpen));
-        document.body.classList.toggle("fc-address-manager-open", isOpen);
-
         // Use one reversible body state for navigation visibility. Avoid
         // persistent inline !important styles, which can survive unusual
         // Android/WebView Back and page-resume paths.
