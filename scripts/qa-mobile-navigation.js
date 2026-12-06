@@ -1,0 +1,154 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const net = require("node:net");
+const { spawn } = require("node:child_process");
+const { chromium } = require("playwright");
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const port = server.address().port;
+      server.close(error => error ? reject(error) : resolve(port));
+    });
+  });
+}
+
+async function waitForServer(url, child, logs) {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    if (child.exitCode !== null) throw new Error("FreshCart exited before startup.\n" + logs());
+    try {
+      const response = await fetch(url + "/api/health");
+      if (response.ok) return;
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  throw new Error("FreshCart did not become ready.\n" + logs());
+}
+
+async function main() {
+  const port = await freePort();
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "freshcart-nav-qa-"));
+  let output = "";
+  const server = spawn(process.execPath, ["server.js"], {
+    cwd: path.resolve(__dirname, ".."),
+    env: {
+      ...process.env,
+      DATABASE_URL: "",
+      FRESHCART_DATA_DIR: dataDir,
+      FRESHCART_TOKEN_SECRET: "freshcart-navigation-qa-token",
+      FRESHCART_ADMIN_KEY: "freshcart-navigation-qa-admin",
+      NODE_ENV: "test",
+      HOST: "127.0.0.1",
+      PORT: String(port)
+    },
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  server.stdout.on("data", chunk => { output += chunk.toString(); });
+  server.stderr.on("data", chunk => { output += chunk.toString(); });
+
+  let browser;
+  const pageErrors = [];
+  const failedAppRequests = [];
+  try {
+    const baseUrl = "http://127.0.0.1:" + port;
+    await waitForServer(baseUrl, server, () => output);
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("requestfailed", request => {
+      if (request.url().startsWith(baseUrl) && !request.url().includes("/favicon")) {
+        failedAppRequests.push(request.url() + " :: " + (request.failure()?.errorText || "failed"));
+      }
+    });
+
+    await page.route("**/", async route => {
+      const response = await route.fetch();
+      let html = await response.text();
+      html = html.replace("<body>", '<body><section id="fc-auth-signed"><button id="fc-auth-logout" type="button">Sign out</button></section>');
+      await route.fulfill({ response, body: html });
+    });
+    await page.route("**/api/products", route => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ success: true, products: [
+        { id: 1, name: "QA Apple", category: "Apples", unit: "1 kg", price: 120, stock: 8, tag: "FRESH PICK", image: "/favicon.svg", description: "QA product" }
+      ] })
+    }));
+    await page.route("**/api/auth/me", route => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ success: true, customer: { id: 1, name: "QA Customer", email: "qa@example.test" } })
+    }));
+    await page.route("**/api/customer/addresses", route => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ success: true, addresses: [] })
+    }));
+    await page.addInitScript(() => localStorage.setItem("freshcartAuthToken", "qa-only-token"));
+
+    await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+    await page.locator("#fc-mobile-menu-toggle").waitFor({ state: "visible" });
+    const nav = page.locator("#primary-navigation");
+    const menu = page.locator("#fc-mobile-menu-toggle");
+
+    await menu.click();
+    assert.equal(await menu.getAttribute("aria-expanded"), "true", "hamburger must enter expanded state");
+    assert.equal(await nav.evaluate(element => getComputedStyle(element).display), "flex",
+      "mobile nav must remain visible despite later app-shell stylesheet rules");
+    await nav.locator('a[href="#home"]').click();
+    await page.waitForFunction(() => location.hash === "#home");
+    assert.equal(await menu.getAttribute("aria-expanded"), "false", "menu must close after Home navigation");
+
+    await menu.click();
+    assert.equal(await nav.evaluate(element => getComputedStyle(element).display), "flex");
+    await nav.locator('a[href="#about"]').click();
+    await page.waitForFunction(() => location.hash === "#about");
+    assert.equal(await menu.getAttribute("aria-expanded"), "false", "menu must close after Our Story navigation");
+    assert.equal(await page.locator("#about").count(), 1, "Our Story target must exist");
+
+    const accountOpen = page.locator("#fc-account-v9-open");
+    await accountOpen.waitFor({ state: "visible" });
+    await accountOpen.click();
+    await page.locator("#fc-account-v9:not([hidden])").waitFor({ state: "visible" });
+    const bottomNav = page.locator(".fc-app-bottom-nav");
+    await page.waitForFunction(() => document.body.classList.contains("fc-address-manager-open"));
+    assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "none",
+      "app bottom navigation should be hidden while account manager is open");
+
+    await page.keyboard.press("Escape");
+    await page.locator("#fc-account-v9[hidden]").waitFor({ state: "attached" });
+    await page.waitForFunction(() => !document.body.classList.contains("fc-address-manager-open"));
+    assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "grid",
+      "app bottom navigation must be restored after closing account manager");
+    assert.equal(await bottomNav.getAttribute("aria-hidden"), "false",
+      "restored navigation must be exposed to accessibility services");
+
+    assert.deepEqual(pageErrors, [], "no uncaught JavaScript page errors should occur");
+    assert.deepEqual(failedAppRequests, [], "local application assets and API requests should not fail");
+
+    console.log("PASS: mobile hamburger expands and its links are visibly rendered.");
+    console.log("PASS: Home navigation updates the route and closes the menu.");
+    console.log("PASS: Our Story navigation updates the route and closes the menu.");
+    console.log("PASS: account manager hides app navigation while open.");
+    console.log("PASS: Escape closes account manager and restores visible, accessible bottom navigation.");
+    console.log("PASS: no uncaught page errors or failed same-origin requests.");
+  } finally {
+    if (browser) await browser.close();
+    if (server.exitCode === null) {
+      server.kill("SIGTERM");
+      await new Promise(resolve => {
+        const timeout = setTimeout(resolve, 3000);
+        server.once("exit", () => { clearTimeout(timeout); resolve(); });
+      });
+    }
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
