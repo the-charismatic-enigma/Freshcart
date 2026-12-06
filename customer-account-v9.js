@@ -123,7 +123,7 @@
     }
 
     function renderAddresses() {
-        addressList.replaceChildren();
+        addressList.textContent = "";
         count.textContent = addresses.length + (addresses.length === 1 ? " address" : " addresses");
 
         if (!addresses.length) {
