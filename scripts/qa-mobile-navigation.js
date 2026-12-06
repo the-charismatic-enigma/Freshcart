@@ -93,6 +93,16 @@ async function main() {
       status: 200, contentType: "application/json",
       body: JSON.stringify({ success: true, addresses: [] })
     }));
+    // Simulate older Android WebView builds (e.g. Chrome 83) that lack
+    // Element.replaceChildren(), while keeping the rest of the browser modern.
+    await page.addInitScript(() => {
+      try {
+        Object.defineProperty(Element.prototype, "replaceChildren", {
+          configurable: true,
+          value: undefined
+        });
+      } catch {}
+    });
     await page.addInitScript(() => localStorage.setItem("freshcartAuthToken", "qa-only-token"));
 
     await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
