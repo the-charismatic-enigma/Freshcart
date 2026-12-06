@@ -40,7 +40,6 @@
       closeMenu();
       if (!href || href === "#" || href === "#native-orders") return;
 
-      const appMode = document.body.classList.contains("fc-app-experience-v2");
       const screenByHash = {
         "#home": "home",
         "#categories": "home",
@@ -50,7 +49,7 @@
         "#my-orders": "orders"
       };
       const nextScreen = screenByHash[href];
-      if (appMode && nextScreen) document.body.dataset.fcAppScreen = nextScreen;
+      if (nextScreen) document.body.dataset.fcAppScreen = nextScreen;
 
       const targetId = href === "#my-orders" ? "fc-customer-orders-v8" : decodeURIComponent(href.slice(1));
       const target = document.getElementById(targetId);
