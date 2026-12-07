@@ -226,6 +226,15 @@
                 nav.style.removeProperty("pointer-events");
             });
             window.dispatchEvent(new CustomEvent("freshcart:screen-restored", { detail: { screen } }));
+            // The account manager is nested inside the customer-auth modal. Close
+            // that parent modal too, otherwise it remains over the storefront and
+            // makes the recovered screen and bottom navigation appear unavailable.
+            const authOverlay = document.getElementById("fc-auth-overlay");
+            if (authOverlay && authOverlay.classList.contains("active")) {
+                const authClose = document.getElementById("fc-auth-close");
+                if (authClose) authClose.click();
+                else authOverlay.classList.remove("active");
+            }
         }
     }
 
