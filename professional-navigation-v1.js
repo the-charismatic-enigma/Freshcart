@@ -37,6 +37,11 @@
       const link = event.target.closest('a[href^="#"]');
       if (!link) return;
       const href = link.getAttribute("href");
+      try {
+        if (window.FreshCartOrbit && typeof window.FreshCartOrbit.close === "function") {
+          window.FreshCartOrbit.close({ restoreFocus: false });
+        }
+      } catch (_) {}
       closeMenu();
       if (!href || href === "#" || href === "#native-orders") return;
 

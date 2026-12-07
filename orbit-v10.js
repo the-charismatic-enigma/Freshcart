@@ -970,7 +970,8 @@
     renderAll(true);
     ui.input.focus();
   }
-  function closeOrbit() {
+  function closeOrbit(options) {
+    if (!S.open) return;
     if (S.listening && recog) { try { recog.stop(); } catch (e) {} }
     S.open = false;
     S.orders = { state: "idle" };
@@ -979,7 +980,7 @@
     ui.fab.setAttribute("aria-expanded", "false");
     setBanner(null);
     setCmdMsg(null, "");
-    ui.fab.focus();
+    if (!options || options.restoreFocus !== false) ui.fab.focus();
   }
   function selectTab(id) {
     S.tab = id;
@@ -1691,7 +1692,11 @@
     buildShell();
     initVoice();
   }
-  window.FreshCartOrbit = { version: "V10-PhaseA", open: function () { if (ui.fab) openOrbit(); } };
+  window.FreshCartOrbit = {
+    version: "V10-PhaseA",
+    open: function () { if (ui.fab) openOrbit(); },
+    close: function (options) { if (ui.fab) closeOrbit(options || { restoreFocus: false }); }
+  };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { try { init(); } catch (e) { if (window.console) console.warn("FreshCart ORBIT:", e); } });
   else { try { init(); } catch (e) { if (window.console) console.warn("FreshCart ORBIT:", e); } }
