@@ -62,7 +62,7 @@ test("app Account → Profile & addresses opens the saved-address manager during
     assert.match(shell, /localStorage\.getItem\("freshcartAuthToken"\)/);
     assert.match(shell, /if\(manager&&hasSavedSession\)manager\.click\(\)/);
     assert.doesNotMatch(shell, /signed\.style\.display===\"block\"/);
-    assert.match(homepage, /freshcart-app-shell-v1\.js\?v=20261207-no-fresh-plan-v1/);
+    assert.match(homepage, /freshcart-app-shell-v1\.js\?v=20261207-orbit-navigation-guard1/);
 });
 
 
