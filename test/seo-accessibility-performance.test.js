@@ -19,7 +19,7 @@ test("homepage exposes canonical SEO metadata and demo-safe structured data", ()
     const structuredData = JSON.parse(jsonLd[1]);
     assert.equal(structuredData["@type"], "WebSite");
     assert.equal(structuredData.name, "FreshCart Demo");
-    assert.equal(structuredData.url, "https://freshcart-web-xth9.onrender.com/");
+    assert.equal(structuredData.url, "https://freshcart-gateway.vidhukrishna3615.workers.dev/");
 });
 
 test("homepage provides skip navigation and named content sections", () => {
