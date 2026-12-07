@@ -16,6 +16,7 @@
   ];
   var DEFAULT_DAYS = 3;
   var DEFAULT_TIP = "Store cool and dry, and eat soon for best freshness.";
+  try { localStorage.removeItem("freshcartFreshPlanPeople"); } catch (e) {}
   function toArray(l) { return Array.prototype.slice.call(l); }
   function el(tag, cls, text) {
     var n = document.createElement(tag);
