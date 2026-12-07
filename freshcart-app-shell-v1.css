@@ -69,7 +69,7 @@ body.fc-app-shell .fc-app-nav-item b{font-size:18px;line-height:1}
 body.fc-app-shell .fc-app-nav-item[aria-current="page"]{background:#ffffff19;color:var(--fc-ivory)}
 body.fc-app-shell .fc-app-nav-item[aria-current="page"] b{color:var(--fc-gold)}
 body.fc-app-shell.fc-cart-open .fc-app-bottom-nav{display:none}
-body.fc-app-shell #fc-orbit-fab,body.fc-app-shell .fc-p3-fab{z-index:9000}
+body.fc-app-shell #fc-orbit-fab{z-index:9000}
 body.fc-app-shell .fc-customer-orders-v8{scroll-margin-top:90px}
 body.fc-app-shell #fc-auth-signed,body.fc-app-shell #fc-auth-guest{scroll-margin-top:90px}
 @media(max-width:760px){
@@ -127,7 +127,7 @@ body.fc-app-shell #fc-auth-signed,body.fc-app-shell #fc-auth-guest{scroll-margin
  body.fc-app-shell .fc-app-action{padding:11px;font-size:12px;min-height:68px}
  body.fc-app-shell .fc-app-bottom-nav{display:grid}
  body.fc-app-shell .footer{padding-bottom:90px}
- body.fc-app-shell #fc-orbit-fab,body.fc-app-shell .fc-p3-fab{display:none!important}
+ body.fc-app-shell #fc-orbit-fab{display:none!important}
  body.fc-app-shell.fc-cart-open .fc-app-bottom-nav{display:none}
  body.fc-app-shell .cart-overlay{z-index:30000}
 }
