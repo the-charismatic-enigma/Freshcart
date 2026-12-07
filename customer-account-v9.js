@@ -202,7 +202,7 @@
     openButton.setAttribute("aria-expanded", "false");
     panel.setAttribute("aria-hidden", "true");
 
-    function setManagerOpen(isOpen) {
+    function setManagerOpen(isOpen, options = {}) {
         const body = document.body;
         const navs = document.querySelectorAll(".fc-app-bottom-nav");
         if (isOpen) panel.dataset.fcReturnScreen = body.dataset.fcAppScreen || "home";
@@ -230,7 +230,7 @@
             // that parent modal too, otherwise it remains over the storefront and
             // makes the recovered screen and bottom navigation appear unavailable.
             const authOverlay = document.getElementById("fc-auth-overlay");
-            if (authOverlay && authOverlay.classList.contains("active")) {
+            if (options.closeAuthDialog !== false && authOverlay && authOverlay.classList.contains("active")) {
                 const authClose = document.getElementById("fc-auth-close");
                 if (authClose) authClose.click();
                 else authOverlay.classList.remove("active");
@@ -244,6 +244,16 @@
         if (shouldOpen) await loadAccount();
     });
     panel.querySelector(".fc-v9-close").addEventListener("click", () => setManagerOpen(false));
+
+    // Reset the nested manager in the capture phase before the parent auth
+    // dialog removes its active class. This makes the top-right × deterministic
+    // even on slower mobile browsers where MutationObserver timing can lag.
+    const authCloseButton = document.getElementById("fc-auth-close");
+    if (authCloseButton) {
+        authCloseButton.addEventListener("click", () => {
+            if (!panel.hidden) setManagerOpen(false, { closeAuthDialog: false });
+        }, true);
+    }
     settingsSignOut.addEventListener("click", () => { if (logout) logout.click(); });
     document.addEventListener("keydown", event => {
         if (event.key === "Escape" && !panel.hidden) setManagerOpen(false);

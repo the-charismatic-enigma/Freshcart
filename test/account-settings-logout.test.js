@@ -21,6 +21,9 @@ test("closing the parent auth dialog also resets the nested address manager", ()
     assert.match(account, /!authOverlay\.classList\.contains\("active"\) && !panel\.hidden/);
     assert.match(account, /authOverlayStateObserver\.observe\(authOverlay,\s*\{[\s\S]*?attributeFilter:\s*\["class"\]/);
     assert.match(account, /setManagerOpen\(false\)/);
+    assert.match(account, /authCloseButton\.addEventListener\("click"/);
+    assert.match(account, /setManagerOpen\(false, \{ closeAuthDialog: false \}\)/);
+    assert.match(account, /\}, true\);/);
 });
 
 test("account settings provide sign-out without deleting saved cart data", () => {
