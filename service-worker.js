@@ -1,5 +1,5 @@
 "use strict";
-const CACHE_NAME = "freshcart-app-shell-v2";
+const CACHE_NAME = "freshcart-app-shell-v3";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -39,7 +39,7 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(
-      fetch(request).then(response => {
+      fetch(request, { cache: "no-store" }).then(response => {
         if (response && response.ok && APP_DOCUMENTS.has(url.pathname)) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
@@ -56,16 +56,22 @@ self.addEventListener("fetch", event => {
   }
 
   if (/\.(?:css|js|svg|webmanifest|png|webp|woff2?)$/i.test(url.pathname)) {
+    // Always prefer the network for app code and styles. Cache-first combined
+    // with ignoreSearch could keep returning an older query-string variant,
+    // so repeated cache-busting URLs did not reliably update older WebViews.
+    // The cache is now an offline fallback only.
     event.respondWith(
-      caches.match(request, { ignoreSearch: true }).then(cached => {
-        const update = fetch(request).then(response => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-          }
-          return response;
-        }).catch(() => cached);
-        return cached || update;
+      fetch(request, { cache: "no-store" }).then(async response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, copy);
+        }
+        return response;
+      }).catch(async () => {
+        const cached = await caches.match(request, { ignoreSearch: true });
+        if (cached) return cached;
+        return Response.error();
       })
     );
   }
