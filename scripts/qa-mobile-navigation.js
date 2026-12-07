@@ -205,6 +205,8 @@ async function main() {
     assert.notEqual(await page.locator("#home").evaluate(element => getComputedStyle(element).display), "none",
       "the Home screen must not remain blank after account manager closes");
     await menu.click();
+    await page.waitForFunction(() => document.querySelector("#fc-mobile-menu-toggle")?.getAttribute("aria-expanded") === "true");
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#primary-navigation")).display === "flex");
     await nav.locator('a[href="#about"]').click();
     assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "story",
       "Our Story must still be selectable after closing Account settings");
