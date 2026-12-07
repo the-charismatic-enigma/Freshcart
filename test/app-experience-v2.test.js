@@ -81,3 +81,27 @@ test("Fresh Plan is fully retired while ORBIT keeps its own launch handler", () 
   assert.doesNotMatch(shell, /Fresh Plan|data-action="plan"|freshcart:open-plan|fc-p3-fab/);
   assert.doesNotMatch(app, /Fresh Plan|freshcart:open-plan|fc-p3-fab/);
 });
+
+
+test("navigation closes ORBIT without moving focus to its hidden launcher", () => {
+  const app = read("freshcart-app-experience-v2.js");
+  const shell = read("freshcart-app-shell-v1.js");
+  const navigation = read("professional-navigation-v1.js");
+  const orbit = read("orbit-v10.js");
+  assert.match(app, /function closeOrbitForNavigation\(\)/);
+  assert.match(app, /closeOrbitForNavigation\(\);\s*body\.dataset\.fcAppScreen = screen/);
+  assert.match(shell, /if\(action!=="orbit"\)closeOrbitForNavigation\(\)/);
+  assert.match(shell, /window\.FreshCartOrbit\.open\(\)/);
+  assert.match(navigation, /window\.FreshCartOrbit\.close\(\{ restoreFocus: false \}\)/);
+  assert.match(orbit, /if \(!options \|\| options\.restoreFocus !== false\) ui\.fab\.focus\(\)/);
+  assert.match(orbit, /close: function \(options\) \{ if \(ui\.fab\) closeOrbit\(options \|\| \{ restoreFocus: false \} \); \}/);
+  assert.doesNotMatch(shell, /if\(action==="profile"\)[\s\S]*?fc-orbit-fab/);
+});
+
+test("all changed navigation scripts receive fresh cache keys", () => {
+  const html = read("index.html");
+  assert.match(html, /professional-navigation-v1\.js\?v=20261207-orbit-navigation-guard1/);
+  assert.match(html, /orbit-v10\.js\?v=20261207-navigation-close-api1/);
+  assert.match(html, /freshcart-app-shell-v1\.js\?v=20261207-orbit-navigation-guard1/);
+  assert.match(html, /freshcart-app-experience-v2\.js\?v=20261207-orbit-navigation-guard1/);
+});
