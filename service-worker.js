@@ -55,7 +55,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (/\\.(?:css|js|svg|webmanifest|png|webp|woff2?)$/i.test(url.pathname)) {
+  if (/\.(?:css|js|svg|webmanifest|png|webp|woff2?)$/i.test(url.pathname)) {
     // Always prefer the network for app code and styles. Cache-first combined
     // with ignoreSearch could keep returning an older query-string variant,
     // so repeated cache-busting URLs did not reliably update older WebViews.
