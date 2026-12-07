@@ -183,7 +183,11 @@ async function main() {
     await page.locator("#fc-auth-signed").waitFor({ state: "visible" });
     await page.locator("#fc-account-v9:not([hidden])").waitFor({ state: "visible" });
     await page.waitForFunction(() => document.body.classList.contains("fc-address-manager-open"));
-    checks.push("Real app Profile & Addresses flow opens the nested account manager");
+    await page.waitForFunction(() => {
+      const overlay = document.querySelector("#fc-orbit-overlay");
+      return overlay && !overlay.classList.contains("is-open") && !document.body.classList.contains("fc-orbit-lock");
+    });
+    checks.push("Real app Profile & Addresses flow opens the nested account manager without launching ORBIT");
     assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "none",
       "app bottom navigation should be hidden while account manager is open");
 
@@ -199,6 +203,16 @@ async function main() {
       "closing the address manager must restore a visible storefront screen");
     assert.notEqual(await page.locator("#home").evaluate(element => getComputedStyle(element).display), "none",
       "the Home screen must not remain blank after account manager closes");
+    await menu.click();
+    await nav.locator('a[href="#home"]').click();
+    await page.waitForFunction(() => location.hash === "#home");
+    assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "home",
+      "hamburger Home after Profile must remain on the Home screen");
+    assert.equal(await page.locator("#fc-orbit-overlay").evaluate(element => element.classList.contains("is-open")), false,
+      "hamburger Home after Profile must not open ORBIT");
+    assert.equal(await page.locator("body").evaluate(element => element.classList.contains("fc-orbit-lock")), false,
+      "hamburger Home after Profile must not leave the ORBIT page lock active");
+    checks.push("Hamburger Home after Profile stays on Home and does not open ORBIT");
     await menu.click();
     await nav.locator('a[href="#about"]').click();
     assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "story",
