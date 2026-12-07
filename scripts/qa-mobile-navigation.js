@@ -218,6 +218,12 @@ async function main() {
     await page.waitForFunction(() => document.body.classList.contains("fc-address-manager-open"));
     await page.locator("#fc-auth-close").click();
     await page.waitForFunction(() => !document.body.classList.contains("fc-address-manager-open"));
+    assert.equal(await page.locator("body").evaluate(element => element.classList.contains("fc-account-open")), false,
+      "top auth close must clear the account screen state");
+    assert.equal(await page.locator("body").evaluate(element => element.classList.contains("fc-cart-open")), false,
+      "top auth close must not leave the cart screen state active");
+    assert.equal(await bottomNav.evaluate(element => element.inert), false,
+      "top auth close must make the bottom navigation interactive again");
     await page.waitForFunction(() => !document.querySelector("#fc-auth-overlay")?.classList.contains("active"));
     assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "grid",
       "top auth close must restore the app bottom navigation");
