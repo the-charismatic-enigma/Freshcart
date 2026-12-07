@@ -218,6 +218,13 @@
             const saved = panel.dataset.fcReturnScreen || "home";
             const screen = ["home", "shop", "orders", "story"].includes(saved) ? saved : "home";
             body.dataset.fcAppScreen = screen;
+            const primaryNav = document.getElementById("primary-navigation");
+            const menuToggle = document.getElementById("fc-mobile-menu-toggle");
+            if (primaryNav) primaryNav.classList.remove("is-open");
+            if (menuToggle) {
+                menuToggle.setAttribute("aria-expanded", "false");
+                menuToggle.setAttribute("aria-label", "Open navigation menu");
+            }
             body.classList.remove("fc-account-open", "fc-cart-open", "fc-address-manager-open");
             navs.forEach(nav => {
                 nav.inert = false;
