@@ -35,8 +35,17 @@
     orders: ["#fc-customer-orders-v8"]
   };
 
+  function closeOrbitForNavigation() {
+    try {
+      if (window.FreshCartOrbit && typeof window.FreshCartOrbit.close === "function") {
+        window.FreshCartOrbit.close({ restoreFocus: false });
+      }
+    } catch (_) {}
+  }
+
   function setScreen(screen, options = {}) {
     if (!["home", "shop", "orders", "account", "story"].includes(screen)) return;
+    closeOrbitForNavigation();
     body.dataset.fcAppScreen = screen;
     const panel = $("#fc-app-account");
     const storySection = $("#about");
