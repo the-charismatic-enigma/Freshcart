@@ -167,7 +167,7 @@ test("FreshCart API and catalogue integration", async t => {
             assert.equal(homepage.status, 200);
             assert.equal(homepage.headers.get("cache-control"), "no-cache");
             const html = await homepage.text();
-            assert.match(html, /<link rel="canonical" href="https:\/\/freshcart-web-xth9\.onrender\.com\/">/);
+            assert.match(html, /<link rel="canonical" href="https:\/\/freshcart-gateway\.vidhukrishna3615\.workers\.dev\/">/);
             assert.match(html, /property="og:title"/);
             assert.match(html, /application\/ld\+json/);
             assert.match(html, /Skip to main content/);
@@ -175,12 +175,12 @@ test("FreshCart API and catalogue integration", async t => {
             const robots = await fetch(baseUrl + "/robots.txt");
             assert.equal(robots.status, 200);
             assert.match(robots.headers.get("content-type"), /text\/plain/);
-            assert.match(await robots.text(), /Sitemap: https:\/\/freshcart-web-xth9\.onrender\.com\/sitemap\.xml/);
+            assert.match(await robots.text(), /Sitemap: https:\/\/freshcart-gateway\.vidhukrishna3615\.workers\.dev\/sitemap\.xml/);
 
             const sitemap = await fetch(baseUrl + "/sitemap.xml");
             assert.equal(sitemap.status, 200);
             assert.match(sitemap.headers.get("content-type"), /application\/xml/);
-            assert.match(await sitemap.text(), /https:\/\/freshcart-web-xth9\.onrender\.com\//);
+            assert.match(await sitemap.text(), /https:\/\/freshcart-gateway\.vidhukrishna3615\.workers\.dev\//);
 
             const versionedAsset = await fetch(baseUrl + "/customer-orders-v8.css?v=20261127-1");
             assert.equal(versionedAsset.status, 200);

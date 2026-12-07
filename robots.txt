@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://freshcart-web-xth9.onrender.com/sitemap.xml
+Sitemap: https://freshcart-gateway.vidhukrishna3615.workers.dev/sitemap.xml

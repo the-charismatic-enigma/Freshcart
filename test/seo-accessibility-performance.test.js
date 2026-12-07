@@ -60,7 +60,7 @@ test("transactional and redirect pages are excluded from search indexing", () =>
 });
 
 test("crawler files and static caching policy are present", () => {
-    assert.match(read("robots.txt"), /Sitemap: https:\/\/freshcart-web-xth9\.onrender\.com\/sitemap\.xml/);
+    assert.match(read("robots.txt"), /Sitemap: https:\/\/freshcart-gateway\.vidhukrishna3615\.workers\.dev\/sitemap\.xml/);
     assert.match(read("sitemap.xml"), /<urlset/);
     const server = read("server.js");
     assert.match(server, /"public, max-age=31536000, immutable"/);
