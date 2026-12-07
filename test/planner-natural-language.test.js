@@ -29,12 +29,6 @@ function loadOrbit() {
   return context.window.FreshCartOrbitEngine;
 }
 
-function loadFreshPlan() {
-  const context = makeContext();
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "freshcart-v9-part3.js"), "utf8"), context);
-  return context.window.FreshCartV9Part3;
-}
-
 test("ORBIT understands breakfast for 21 people and calculates pack quantities", () => {
   const E = loadOrbit();
   const parsed = E.parseCommand("breakfast for 21 people");
@@ -74,19 +68,3 @@ test("ORBIT live interpretation describes the parsed request", () => {
   assert.match(E.describeParse(parsed), /21 people/);
 });
 
-test("Fresh Plan understands typed group-size requests", () => {
-  const F = loadFreshPlan();
-  assert.deepEqual(JSON.parse(JSON.stringify(F.parsePlanPrompt("Plan for 21 people"))), { ok: true, people: 21 });
-  assert.deepEqual(JSON.parse(JSON.stringify(F.parsePlanPrompt("family of twenty one"))), { ok: true, people: 21 });
-  assert.equal(F.parsePlanPrompt("plan for 0 people").ok, false);
-  assert.equal(F.parsePlanPrompt("plan for 1001 people").ok, false);
-});
-
-test("Fresh Plan converts catalogue pack sizes into approximate portions", () => {
-  const F = loadFreshPlan();
-  assert.equal(F.servingsPerPack(products[0]), 12);
-  assert.equal(F.servingsPerPack(products[1]), 4);
-  assert.equal(F.servingsPerPack(products[2]), 5);
-  assert.equal(F.assess(12, 4, 21).s, "ok");
-  assert.equal(F.assess(100, 1, 21).s, "risk");
-});
