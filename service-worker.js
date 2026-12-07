@@ -39,7 +39,7 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(
-      fetch(request).then(response => {
+      fetch(request, { cache: "no-store" }).then(response => {
         if (response && response.ok && APP_DOCUMENTS.has(url.pathname)) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
@@ -61,7 +61,7 @@ self.addEventListener("fetch", event => {
     // so repeated cache-busting URLs did not reliably update older WebViews.
     // The cache is now an offline fallback only.
     event.respondWith(
-      fetch(request).then(async response => {
+      fetch(request, { cache: "no-store" }).then(async response => {
         if (response && response.ok) {
           const copy = response.clone();
           const cache = await caches.open(CACHE_NAME);
