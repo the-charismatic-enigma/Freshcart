@@ -76,7 +76,10 @@ async function main() {
     await page.route("**/api/products", route => route.fulfill({
       status: 200, contentType: "application/json",
       body: JSON.stringify({ success: true, products: [
-        { id: 1, name: "QA Apple", category: "Apples", unit: "1 kg", price: 120, stock: 8, tag: "FRESH PICK", image: "/favicon.svg", description: "QA product" }
+                { id: 1, name: "Apple", category: "Apples", unit: "1 kg", price: 120, stock: 8, tag: "FRESH PICK", image: "/favicon.svg", description: "QA apple product" },
+        { id: 2, name: "Banana", category: "Tropical", unit: "1 dozen", price: 60, stock: 8, tag: "FRESH PICK", image: "/favicon.svg", description: "QA banana product" },
+        { id: 3, name: "Strawberry", category: "Berries", unit: "250 g", price: 180, stock: 8, tag: "FRESH PICK", image: "/favicon.svg", description: "QA strawberry product" },
+        { id: 4, name: "Dragonfruit", category: "Exotic", unit: "1 piece", price: 150, stock: 8, tag: "FRESH PICK", image: "/favicon.svg", description: "QA dragonfruit product" }
       ] })
     }));
     await page.route("**/api/auth/me", route => route.fulfill({
@@ -86,6 +89,16 @@ async function main() {
     await page.route("**/api/customer/addresses", route => route.fulfill({
       status: 200, contentType: "application/json",
       body: JSON.stringify({ success: true, addresses: [] })
+    }));
+    await page.route("**/api/orders", route => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ success: true, orders: [{
+        order_number: "QA-ORDER-001",
+        status: "placed",
+        created_at: "2026-12-07T12:00:00.000Z",
+        total: 240,
+        items: [{ product_name: "Apple", quantity: 2, unit_price: 120 }]
+      }] })
     }));
     // Simulate older Android WebView builds (e.g. Chrome 83) that lack
     // Element.replaceChildren(), while keeping the rest of the browser modern.
@@ -100,6 +113,41 @@ async function main() {
     await page.addInitScript(() => localStorage.setItem("freshcartAuthToken", "qa-only-token"));
 
     await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() =>
+      window.FreshCartV9Part3 &&
+      document.querySelectorAll("#product-grid .product-card .fc-p3-chip").length >= 4
+    );
+    const freshnessRules = await page.evaluate(() => {
+      const get = name => {
+        const result = window.FreshCartV9Part3.lifeFor(name);
+        return { days: result.d, known: result.known };
+      };
+      return {
+        apple: get("Apple"),
+        banana: get("Banana"),
+        strawberry: get("Strawberry"),
+        fallback: get("Dragonfruit")
+      };
+    });
+    assert.deepEqual(freshnessRules, {
+      apple: { days: 14, known: true },
+      banana: { days: 4, known: true },
+      strawberry: { days: 3, known: true },
+      fallback: { days: 3, known: false }
+    }, "Freshness Clock should return the expected product guidance");
+    const freshnessCards = await page.locator("#product-grid .product-card").evaluateAll(cards =>
+      cards.map(card => ({
+        id: Number(card.getAttribute("data-product-detail")),
+        chip: card.querySelector(".fc-p3-chip")?.textContent.trim() || ""
+      }))
+    );
+    const freshnessById = Object.fromEntries(freshnessCards.map(card => [card.id, card.chip]));
+    assert.equal(freshnessById[1], "Best within 14 days");
+    assert.equal(freshnessById[2], "Best within 4 days");
+    assert.equal(freshnessById[3], "Best within 3 days");
+    assert.equal(freshnessById[4], "Eat soon for best freshness");
+    checks.push("Freshness Clock rules and product-card labels work for known and fallback produce");
+
     await page.locator("#fc-mobile-menu-toggle").waitFor({ state: "visible" });
     const nav = page.locator("#primary-navigation");
     const menu = page.locator("#fc-mobile-menu-toggle");
@@ -248,6 +296,24 @@ async function main() {
     assert.notEqual(await page.locator("#home").evaluate(element => getComputedStyle(element).display), "none",
       "top auth close must not leave the storefront blank");
     checks.push("Top auth-dialog × closes the nested account manager and restores the storefront");
+
+    // Task 29: exercise the real My Orders view with a deterministic demo order.
+    await menu.click();
+    await page.locator("#fc-orders-nav-link").click();
+    await page.locator("#fc-customer-orders-v8").waitFor({ state: "visible" });
+    await page.waitForFunction(() => document.querySelector("#fc-orders-total")?.textContent === "1");
+    assert.equal(await page.locator("#fc-orders-list .fc-order-card").count(), 1);
+    assert.match(await page.locator("#fc-orders-list").textContent(), /QA-ORDER-001/);
+    assert.match(await page.locator("#fc-orders-list").textContent(), /Apple × 2/);
+    await page.locator('#fc-orders-list [data-order-id="QA-ORDER-001"]').click();
+    await page.locator("#fc-orders-details").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#fc-orders-detail-title").textContent(), "QA-ORDER-001");
+    assert.match(await page.locator("#fc-orders-detail-content").textContent(), /Apple × 2/);
+    assert.match(await page.locator("#fc-orders-detail-content").textContent(), /Order placed/);
+    await page.locator("#fc-orders-close").click();
+    await page.locator("#fc-orders-back").click();
+    await page.waitForFunction(() => !document.querySelector("main")?.classList.contains("fc-orders-mode"));
+    checks.push("My Orders loads, renders order history, opens tracking details, and returns to Shop");
 
     assert.deepEqual(pageErrors, [], "no uncaught JavaScript page errors should occur");
     assert.deepEqual(failedAppRequests, [], "local application assets and API requests should not fail");
