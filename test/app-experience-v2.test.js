@@ -95,7 +95,9 @@ test("navigation closes ORBIT without moving focus to its hidden launcher", () =
   assert.match(navigation, /window\.FreshCartOrbit\.close\(\{ restoreFocus: false \}\)/);
   assert.match(orbit, /if \(!options \|\| options\.restoreFocus !== false\) ui\.fab\.focus\(\)/);
   assert.match(orbit, /close: function \(options\) \{ if \(ui\.fab\) closeOrbit\(options \|\| \{ restoreFocus: false \} \); \}/);
-  assert.doesNotMatch(shell, /if\(action==="profile"\)[\s\S]*?fc-orbit-fab/);
+  const profileAction = shell.split('if(action==="profile"){')[1].split('if(action==="orbit")')[0];
+  assert.ok(profileAction, "profile action handler exists");
+  assert.doesNotMatch(profileAction, /fc-orbit-fab|FreshCartOrbit\.open|openOrbit/);
 });
 
 test("all changed navigation scripts receive fresh cache keys", () => {
