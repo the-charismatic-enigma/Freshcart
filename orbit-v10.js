@@ -1513,13 +1513,6 @@
       b.appendChild(list);
     }
 
-    if (document.getElementById("fc-p3-fab")) {
-      b.appendChild(btn("Open the Fresh Plan for my bag", "ob-btn ob-btn-quiet", function () {
-        var fp = document.getElementById("fc-p3-fab");
-        closeOrbit();
-        if (fp) setTimeout(function () { fp.click(); }, 60);
-      }));
-    }
   }
 
   function pantryRow(it) {
