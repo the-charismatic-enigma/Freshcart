@@ -15,6 +15,14 @@ test("account settings expose existing profile and saved-address management", ()
     assert.match(account, /Saved addresses/);
 });
 
+test("closing the parent auth dialog also resets the nested address manager", () => {
+    assert.match(account, /const authOverlay = document\.getElementById\("fc-auth-overlay"\)/);
+    assert.match(account, /new MutationObserver\(\(\) => \{/);
+    assert.match(account, /!authOverlay\.classList\.contains\("active"\) && !panel\.hidden/);
+    assert.match(account, /authOverlayStateObserver\.observe\(authOverlay,\s*\{[\s\S]*?attributeFilter:\s*\["class"\]/);
+    assert.match(account, /setManagerOpen\(false\)/);
+});
+
 test("account settings provide sign-out without deleting saved cart data", () => {
     assert.match(account, /class="fc-v9-signout"/);
     assert.match(account, /settingsSignOut\.addEventListener/);

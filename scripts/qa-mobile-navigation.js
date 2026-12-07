@@ -209,6 +209,26 @@ async function main() {
       "bottom navigation must remain visible after navigating to Our Story");
     checks.push("Our Story remains visible and bottom navigation remains usable after real account close");
 
+    // Regression: dismiss the parent auth dialog with its top-right × while
+    // the nested address manager is open. This must reset the manager state
+    // just like its own close button does.
+    await page.locator(".fc-app-bottom-nav-v2 [data-dest='account']").click();
+    await page.locator("#fc-app-account [data-action='profile']").click();
+    await page.locator("#fc-account-v9:not([hidden])").waitFor({ state: "visible" });
+    await page.waitForFunction(() => document.body.classList.contains("fc-address-manager-open"));
+    await page.locator("#fc-auth-close").click();
+    await page.waitForFunction(() => !document.body.classList.contains("fc-address-manager-open"));
+    await page.waitForFunction(() => !document.querySelector("#fc-auth-overlay")?.classList.contains("active"));
+    assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "grid",
+      "top auth close must restore the app bottom navigation");
+    assert.equal(await bottomNav.getAttribute("aria-hidden"), "false",
+      "top auth close must restore navigation accessibility");
+    assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "home",
+      "top auth close must restore the saved storefront screen");
+    assert.notEqual(await page.locator("#home").evaluate(element => getComputedStyle(element).display), "none",
+      "top auth close must not leave the storefront blank");
+    checks.push("Top auth-dialog × closes the nested account manager and restores the storefront");
+
     assert.deepEqual(pageErrors, [], "no uncaught JavaScript page errors should occur");
     assert.deepEqual(failedAppRequests, [], "local application assets and API requests should not fail");
 

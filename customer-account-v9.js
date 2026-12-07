@@ -249,6 +249,24 @@
         if (event.key === "Escape" && !panel.hidden) setManagerOpen(false);
     });
 
+    // Keep the nested address manager in sync whenever its parent auth dialog
+    // is dismissed (top close button, backdrop, Escape, or sign-out). The
+    // observer runs after the auth class changes, so setManagerOpen(false)
+    // can restore the app screen and navigation without recursively closing
+    // an already-closed dialog.
+    const authOverlay = document.getElementById("fc-auth-overlay");
+    if (authOverlay && typeof MutationObserver === "function") {
+        const authOverlayStateObserver = new MutationObserver(() => {
+            if (!authOverlay.classList.contains("active") && !panel.hidden) {
+                setManagerOpen(false);
+            }
+        });
+        authOverlayStateObserver.observe(authOverlay, {
+            attributes: true,
+            attributeFilter: ["class"]
+        });
+    }
+
     profileForm.addEventListener("submit", async event => {
         event.preventDefault();
         if (busy) return;
