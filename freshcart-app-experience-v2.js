@@ -99,7 +99,7 @@
     if (ordersBack) setScreen("shop");
   }, true);
 
-  // Back and Orders change the app screen here. Profile, ORBIT and Fresh Plan
+  // Back and Orders change the app screen here. Profile and ORBIT
   // are handled by the account panel's own listener; intercepting them here
   // used to force the app back to Home before their actions could run.
   document.addEventListener("click", event => {

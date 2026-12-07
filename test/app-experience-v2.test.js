@@ -74,10 +74,10 @@ test("Task 25 routes Profile & addresses through the real customer account manag
   assert.match(shell, /accountTrigger\.click\(\)/);
 });
 
-test("Task 25 leaves ORBIT and Fresh Plan actions to their own launch handlers", () => {
+test("Fresh Plan is fully retired while ORBIT keeps its own launch handler", () => {
   const shell = read("freshcart-app-shell-v1.js");
   const app = read("freshcart-app-experience-v2.js");
   assert.match(shell, /freshcart:open-orbit/);
-  assert.match(shell, /freshcart:open-plan/);
-  assert.doesNotMatch(app, /\["back",\s*"profile",\s*"orbit",\s*"plan"\]/);
+  assert.doesNotMatch(shell, /Fresh Plan|data-action="plan"|freshcart:open-plan|fc-p3-fab/);
+  assert.doesNotMatch(app, /Fresh Plan|freshcart:open-plan|fc-p3-fab/);
 });

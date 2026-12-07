@@ -10,7 +10,7 @@ const makeAccountPanel=()=>{
  panel.id="fc-app-account";
  panel.setAttribute("aria-hidden","true");
  panel.setAttribute("aria-labelledby","fc-app-account-title");
- panel.innerHTML='<div class="fc-app-account__head"><button class="fc-app-account__back" type="button" data-action="back" aria-label="Back to FreshCart">← Back</button><div><span class="eyebrow">YOUR FRESHCART SPACE</span><h2 id="fc-app-account-title">Everything in one place.</h2><p>Orders, account details and your FreshCart tools.</p></div></div><div class="fc-app-account__actions"><button class="fc-app-action" type="button" data-action="orders"><span>▣</span><span>My Orders<small>Order history & updates</small></span></button><button class="fc-app-action" type="button" data-action="profile"><span>♙</span><span>Profile & addresses<small>Manage your details</small></span></button><button class="fc-app-action" type="button" data-action="orbit"><span>✦</span><span>ORBIT assistant<small>Your shopping companion</small></span></button><button class="fc-app-action" type="button" data-action="plan"><span>♧</span><span>Fresh Plan<small>Plan your fresh picks</small></span></button></div>';
+ panel.innerHTML='<div class="fc-app-account__head"><button class="fc-app-account__back" type="button" data-action="back" aria-label="Back to FreshCart">← Back</button><div><span class="eyebrow">YOUR FRESHCART SPACE</span><h2 id="fc-app-account-title">Everything in one place.</h2><p>Orders, account details and your shopping companion.</p></div></div><div class="fc-app-account__actions"><button class="fc-app-action" type="button" data-action="orders"><span>▣</span><span>My Orders<small>Order history & updates</small></span></button><button class="fc-app-action" type="button" data-action="profile"><span>♙</span><span>Profile & addresses<small>Manage your details</small></span></button><button class="fc-app-action" type="button" data-action="orbit"><span>✦</span><span>ORBIT assistant<small>Your shopping companion</small></span></button></div>';
  const orders=$("#fc-customer-orders-v8");
  const footer=$("footer.footer");
  document.body.appendChild(panel);
@@ -34,7 +34,6 @@ const makeAccountPanel=()=>{
    if(manager&&hasSavedSession)manager.click();
   }
   if(action==="orbit"){closeAccount();const t=$("#fc-orbit-fab");if(t)t.click();else window.dispatchEvent(new CustomEvent("freshcart:open-orbit"));}
-  if(action==="plan"){closeAccount();const t=$(".fc-p3-fab");if(t)t.click();else window.dispatchEvent(new CustomEvent("freshcart:open-plan"));}
  });
 };
 const goToElement=(target,block="start")=>{if(!target)return;target.scrollIntoView({behavior:"smooth",block});};

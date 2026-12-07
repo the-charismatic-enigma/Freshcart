@@ -103,7 +103,7 @@ test("customer scripts defer execution while preserving dependency order", () =>
         "customer-account-v9.js?v=20261207-task29-account-modal-close-v3",
         "customer-orders-v8.js?v=20261127-1",
         "freshcart-v9.js",
-        "freshcart-v9-part3.js?v=20261127-planner-v1",
+        "freshcart-v9-part3.js?v=20261207-freshness-only-v1",
         "orbit-v10.js?v=20261127-planner-v1"
     ];
     const tags = [...indexSource.matchAll(/<script\b[^>]*src="([^"]+)"[^>]*>/g)];
