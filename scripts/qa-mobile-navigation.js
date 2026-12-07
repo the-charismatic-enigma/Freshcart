@@ -73,12 +73,6 @@ async function main() {
       }
     });
 
-    await page.route("**/", async route => {
-      const response = await route.fetch();
-      let html = await response.text();
-      html = html.replace("<body>", '<body><section id="fc-auth-signed"><button id="fc-auth-logout" type="button">Sign out</button></section>');
-      await route.fulfill({ response, body: html });
-    });
     await page.route("**/api/products", route => route.fulfill({
       status: 200, contentType: "application/json",
       body: JSON.stringify({ success: true, products: [
@@ -181,23 +175,24 @@ async function main() {
       "Home must switch back from Shop rather than scroll to a hidden section");
     checks.push("Home navigation restores Home after visiting Shop");
 
-    const accountOpen = page.locator("#fc-account-v9-open");
-    await accountOpen.waitFor({ state: "visible" });
-    await page.locator("body").evaluate(body => { body.dataset.fcAppScreen = "account"; });
-    await accountOpen.click();
-    await page.locator("#fc-account-v9:not([hidden])").waitFor({ state: "visible" });
     const bottomNav = page.locator(".fc-app-bottom-nav");
+    await page.locator(".fc-app-bottom-nav-v2 [data-dest='account']").click();
+    await page.locator("#fc-app-account").waitFor({ state: "attached" });
+    await page.locator("#fc-app-account [data-action='profile']").click();
+    await page.locator("#fc-auth-overlay.active").waitFor({ state: "visible" });
+    await page.locator("#fc-auth-signed").waitFor({ state: "visible" });
+    await page.locator("#fc-account-v9:not([hidden])").waitFor({ state: "visible" });
     await page.waitForFunction(() => document.body.classList.contains("fc-address-manager-open"));
-    checks.push("Account manager hides app navigation while open");
+    checks.push("Real app Profile & Addresses flow opens the nested account manager");
     assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "none",
       "app bottom navigation should be hidden while account manager is open");
 
     await page.locator("#fc-account-v9 .fc-v9-close").click();
-    await page.locator("#fc-account-v9[hidden]").waitFor({ state: "attached" });
     await page.waitForFunction(() => !document.body.classList.contains("fc-address-manager-open"));
+    await page.waitForFunction(() => !document.querySelector("#fc-auth-overlay")?.classList.contains("active"));
     assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "grid",
-      "app bottom navigation must be restored after closing account manager");
-    checks.push("X button closes account manager and restores accessible app navigation");
+      "app bottom navigation must be restored after closing account manager and parent auth modal");
+    checks.push("X closes both nested account manager and parent customer-auth modal");
     assert.equal(await bottomNav.getAttribute("aria-hidden"), "false",
       "restored navigation must be exposed to accessibility services");
     assert.equal(await page.locator("body").getAttribute("data-fc-app-screen"), "home",
@@ -212,7 +207,7 @@ async function main() {
       "Our Story must be rendered as a visible grid after Account settings closes");
     assert.equal(await bottomNav.evaluate(element => getComputedStyle(element).display), "grid",
       "bottom navigation must remain visible after navigating to Our Story");
-    checks.push("Our Story remains visible and bottom navigation remains usable after account close");
+    checks.push("Our Story remains visible and bottom navigation remains usable after real account close");
 
     assert.deepEqual(pageErrors, [], "no uncaught JavaScript page errors should occur");
     assert.deepEqual(failedAppRequests, [], "local application assets and API requests should not fail");
