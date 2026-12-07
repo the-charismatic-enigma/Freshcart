@@ -3,6 +3,9 @@
 if(document.body.classList.contains("fc-app-shell-ready"))return;
 document.body.classList.add("fc-app-shell","fc-app-shell-ready");
 const $=(s,r=document)=>r.querySelector(s);
+const closeOrbitForNavigation=()=>{
+ try{if(window.FreshCartOrbit&&typeof window.FreshCartOrbit.close==="function")window.FreshCartOrbit.close({restoreFocus:false});}catch(_error){}
+};
 const makeAccountPanel=()=>{
  if($(".fc-app-account"))return;
  const panel=document.createElement("section");
@@ -17,6 +20,7 @@ const makeAccountPanel=()=>{
  panel.addEventListener("click",e=>{
   const b=e.target.closest("[data-action]");if(!b)return;
   const action=b.dataset.action;
+  if(action!=="orbit")closeOrbitForNavigation();
   if(action==="back"){closeAccount();return;}
   if(action==="orders"){closeAccount();goTo("#fc-customer-orders-v8");}
   if(action==="profile"){
@@ -33,7 +37,7 @@ const makeAccountPanel=()=>{
    if(accountTrigger)accountTrigger.click();
    if(manager&&hasSavedSession)manager.click();
   }
-  if(action==="orbit"){closeAccount();const t=$("#fc-orbit-fab");if(t)t.click();else window.dispatchEvent(new CustomEvent("freshcart:open-orbit"));}
+  if(action==="orbit"){closeAccount();if(window.FreshCartOrbit&&typeof window.FreshCartOrbit.open==="function")window.FreshCartOrbit.open();else{const t=$("#fc-orbit-fab");if(t)t.click();}}
  });
 };
 const goToElement=(target,block="start")=>{if(!target)return;target.scrollIntoView({behavior:"smooth",block});};
