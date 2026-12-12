@@ -107,3 +107,13 @@ test("all changed navigation scripts receive fresh cache keys", () => {
   assert.match(html, /freshcart-app-shell-v1\.js\?v=20261207-orbit-navigation-guard1/);
   assert.match(html, /freshcart-app-experience-v2\.js\?v=20261207-orbit-navigation-guard1/);
 });
+
+test("closing the Account screen restores Home before the profile manager opens", () => {
+  const shell = read("freshcart-app-shell-v1.js");
+  const closeAccount = shell.match(/const closeAccount=\(\)=>\{[\s\S]*?\};/);
+  assert.ok(closeAccount, "account close handler exists");
+  assert.match(closeAccount[0], /body\.dataset\.fcAppScreen==="account"/);
+  assert.match(closeAccount[0], /body\.dataset\.fcAppScreen="home"/);
+  assert.match(closeAccount[0], /\.fc-app-bottom-nav-v2/);
+  assert.match(closeAccount[0], /button\.dataset\.dest==="home"\?"page":"false"/);
+});
