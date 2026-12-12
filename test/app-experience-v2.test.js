@@ -89,7 +89,7 @@ test("navigation closes ORBIT without moving focus to its hidden launcher", () =
   const navigation = read("professional-navigation-v1.js");
   const orbit = read("orbit-v10.js");
   assert.match(app, /function closeOrbitForNavigation\(\)/);
-  assert.match(app, /closeOrbitForNavigation\(\);\s*body\.dataset\.fcAppScreen = screen/);
+  assert.match(app, /closeOrbitForNavigation\(\);\s*document\.document\.body\.dataset\.fcAppScreen = screen/);
   assert.match(shell, /if\(action!=="orbit"\)closeOrbitForNavigation\(\)/);
   assert.ok(shell.includes("window.FreshCartOrbit.open()"));
   assert.match(navigation, /window\.FreshCartOrbit\.close\(\{ restoreFocus: false \}\)/);
@@ -112,8 +112,8 @@ test("closing the Account screen restores Home before the profile manager opens"
   const shell = read("freshcart-app-shell-v1.js");
   const closeAccount = shell.match(/const closeAccount=\(\)=>\{[\s\S]*?\};/);
   assert.ok(closeAccount, "account close handler exists");
-  assert.match(closeAccount[0], /body\.dataset\.fcAppScreen==="account"/);
-  assert.match(closeAccount[0], /body\.dataset\.fcAppScreen="home"/);
+  assert.match(closeAccount[0], /document\.document\.body\.dataset\.fcAppScreen==="account"/);
+  assert.match(closeAccount[0], /document\.document\.body\.dataset\.fcAppScreen="home"/);
   assert.match(closeAccount[0], /\.fc-app-bottom-nav-v2/);
   assert.match(closeAccount[0], /button\.dataset\.dest==="home"\?"page":"false"/);
 });
