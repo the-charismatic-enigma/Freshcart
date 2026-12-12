@@ -43,7 +43,7 @@ const makeAccountPanel=()=>{
 const goToElement=(target,block="start")=>{if(!target)return;target.scrollIntoView({behavior:"smooth",block});};
 const goTo=(selector)=>goToElement($(selector));
 const openAccount=()=>{const panel=$("#fc-app-account");if(!panel)return;document.body.classList.add("fc-account-open");panel.setAttribute("aria-hidden","false");const back=$(".fc-app-account__back",panel);if(back)back.focus();};
-const closeAccount=()=>{const panel=$("#fc-app-account");if(!panel)return;document.body.classList.remove("fc-account-open");panel.setAttribute("aria-hidden","true");};
+const closeAccount=()=>{const panel=$("#fc-app-account");if(!panel)return;document.body.classList.remove("fc-account-open");panel.setAttribute("aria-hidden","true");if(document.body.dataset.fcAppScreen==="account"){document.body.dataset.fcAppScreen="home";const nav=$(".fc-app-bottom-nav-v2");if(nav)nav.querySelectorAll("[data-dest]").forEach(button=>button.setAttribute("aria-current",button.dataset.dest==="home"?"page":"false"));}};
 const addNav=()=>{
  if($(".fc-app-bottom-nav"))return;
  const nav=document.createElement("nav");nav.className="fc-app-bottom-nav";nav.setAttribute("aria-label","FreshCart app navigation");
