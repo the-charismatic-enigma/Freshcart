@@ -76,3 +76,16 @@ test("Task 27 hides the app bottom navigation while the profile and address mana
     assert.doesNotMatch(source, /style\.removeProperty\("display"\)/);
     assert.match(source, /setManagerOpen\(false\)/);
 });
+
+
+test("account manager stays visible outside the signed-in panel during session restoration", () => {
+    const account = read("customer-account-v9.js");
+    const auth = read("script.js");
+    const homepage = read("index.html");
+    assert.match(account, /const managerHost = document\.querySelector\("\.fc-auth-card"\) \|\| signedPanel;/);
+    assert.match(account, /managerHost\.appendChild\(panel\)/);
+    assert.doesNotMatch(account, /signedPanel\.appendChild\(panel\)/);
+    assert.match(auth, /\.fc-auth-overlay\s*\{[\s\S]*?z-index:\s*32000;/);
+    assert.match(homepage, /script\.js\?v=20261217-auth-overlay-stack-fix1/);
+    assert.match(homepage, /customer-account-v9\.js\?v=20261217-account-manager-layer-fix1/);
+});
