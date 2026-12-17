@@ -1557,7 +1557,7 @@ fcV41LoadProducts();
             display: none;
             position: fixed;
             inset: 0;
-            z-index: 10050;
+            z-index: 32000;
             background: rgba(12, 30, 20, .62);
             align-items: center;
             justify-content: center;
