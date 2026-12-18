@@ -8,7 +8,6 @@ on:
       - main
       - fix/ci-cache-config
       - feature/supabase-postgres-integration-v1
-      - fix/account-profile-address-white-screen-v1
   pull_request:
     branches:
       - main
@@ -19,7 +18,9 @@ permissions:
 jobs:
   test:
     name: API and catalogue tests
-    runs-on: windows-latest
+    # This PR uses CircleCI's free hosted runner instead of GitHub-hosted compute.
+    if: github.event_name != 'pull_request' || github.head_ref != 'fix/account-profile-address-white-screen-v1'
+    runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
