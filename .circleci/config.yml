@@ -18,10 +18,11 @@ jobs:
           command: npm test
 
 workflows:
-  freshcart-pr84-verification:
+  freshcart-account-recovery-verification:
     jobs:
       - test:
           filters:
             branches:
               only:
                 - fix/account-profile-address-white-screen-v1
+                - fix/account-login-white-screen-v2
