@@ -108,8 +108,9 @@ test("customer scripts defer execution while preserving dependency order", () =>
     ];
     const tags = [...indexSource.matchAll(/<script\b[^>]*src="([^"]+)"[^>]*>/g)];
     const ordered = tags.map(match => match[1].split("?")[0]);
+    const expectedPaths = expected.map(src => src.split("?")[0]);
     let previous = -1;
-    for (const src of expected) {
+    for (const src of expectedPaths) {
         const index = ordered.indexOf(src);
         assert.ok(index > previous, src + " keeps its dependency order");
         assert.match(tags[index][0], /\sdefer(?:\s|>)/, src + " is deferred");
