@@ -74,6 +74,19 @@ test("Task 25 routes Profile & addresses through the real customer account manag
   assert.match(shell, /accountTrigger\.click\(\)/);
 });
 
+test("signed-in Account opens the profile manager after session restoration without double-toggling", () => {
+  const auth = read("script.js");
+  const shell = read("freshcart-app-shell-v1.js");
+  const css = read("freshcart-app-shell-v1.css");
+  assert.match(auth, /function openAccountManager\\(\\)/);
+  assert.match(auth, /if \\(customer\\) \\{\\s*openAccountManagerAfterRestore = false;\\s*openAccountManager\\(\\);/);
+  assert.match(auth, /if \\(openAccountManagerAfterRestore\\)[\\s\\S]*?if \\(customer\\)[\\s\\S]*?openAccountManager\\(\\);/);
+  const profileAction = shell.split('if(action==="profile"){')[1].split('if(action==="orbit")')[0];
+  assert.match(profileAction, /accountTrigger\\.click\\(\\)/);
+  assert.doesNotMatch(profileAction, /manager\\.click\\(\\)/);
+  assert.match(css, /\\.fc-app-account\\{[^}]*z-index:40000;/);
+});
+
 test("Fresh Plan is fully retired while ORBIT keeps its own launch handler", () => {
   const shell = read("freshcart-app-shell-v1.js");
   const app = read("freshcart-app-experience-v2.js");
