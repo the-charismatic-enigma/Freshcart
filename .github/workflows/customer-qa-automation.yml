@@ -15,7 +15,8 @@ permissions:
 jobs:
   checkout-recovery:
     name: Checkout recovery browser test
-    # Account recovery PRs are verified on the existing CircleCI runner.\n    if: github.event_name != 'schedule' && !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'fix/account-'))
+    # Account recovery PRs are verified on the existing CircleCI runner.
+    if: github.event_name != 'schedule' && !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'fix/account-'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
