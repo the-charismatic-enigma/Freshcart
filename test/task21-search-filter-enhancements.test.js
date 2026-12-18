@@ -54,5 +54,5 @@ test("mobile filters use an accessible bottom sheet and backdrop", () => {
 
 test("enhancement stylesheet and versioned script are loaded", () => {
     assert.match(html, /task21-search-filter-enhancements-v2\.css\?v=20261205-task21-v2/);
-    assert.match(html, /script\.js\?v=20261205-task21-search-filters-v2/);
+    assert.match(html, /<script\b[^>]*src="script\.js\?v=[^"]+"[^>]*\bdefer(?:\s|>)/);
 });
