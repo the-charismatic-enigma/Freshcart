@@ -28,7 +28,7 @@ test("Task 21 keeps all existing search and filter state wired", () => {
 
 test("Task 21 loads the new premium discovery layer after the app shell", () => {
     assert.match(html, /task21-premium-search-filters-v1\.css\?v=20261205-task21-v1/);
-    assert.match(html, /script\.js\?v=20261205-task21-search-filters-v2/);
+    assert.match(html, /<script\b[^>]*src="script\.js\?v=[^"]+"[^>]*\bdefer(?:\s|>)/);
     assert.match(css, /linear-gradient\(115deg,#fffefa 0%,#fbfcf8 100%\)/);
     assert.match(css, /\.fc-filter-panel/);
 });
