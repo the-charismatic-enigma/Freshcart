@@ -98,8 +98,8 @@ const indexSource = fs.readFileSync(path.join(__dirname, "..", "index.html"), "u
 test("customer scripts defer execution while preserving dependency order", () => {
     const expected = [
         "product-filters.js",
-        "script.js?v=20261205-task21-search-filters-v2",
-        "professional-navigation-v1.js?v=20261207-orbit-navigation-guard1",
+        "script.js",
+        "professional-navigation-v1.js",
         "customer-account-v9.js?v=20261207-task29-account-modal-close-v3",
         "customer-orders-v8.js?v=20261127-1",
         "freshcart-v9.js",
@@ -107,9 +107,10 @@ test("customer scripts defer execution while preserving dependency order", () =>
         "orbit-v10.js?v=20261207-navigation-close-api1"
     ];
     const tags = [...indexSource.matchAll(/<script\b[^>]*src="([^"]+)"[^>]*>/g)];
-    const ordered = tags.map(match => match[1]);
+    const ordered = tags.map(match => match[1].split("?")[0]);
+    const expectedPaths = expected.map(src => src.split("?")[0]);
     let previous = -1;
-    for (const src of expected) {
+    for (const src of expectedPaths) {
         const index = ordered.indexOf(src);
         assert.ok(index > previous, src + " keeps its dependency order");
         assert.match(tags[index][0], /\sdefer(?:\s|>)/, src + " is deferred");

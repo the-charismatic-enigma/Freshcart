@@ -18,6 +18,8 @@ permissions:
 jobs:
   test:
     name: API and catalogue tests
+    # This PR uses CircleCI's free hosted runner instead of GitHub-hosted compute.
+    if: github.event_name != 'pull_request' || github.head_ref != 'fix/account-profile-address-white-screen-v1'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository

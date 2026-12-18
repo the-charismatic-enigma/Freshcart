@@ -70,8 +70,20 @@ test("Task 25 routes Profile & addresses through the real customer account manag
   assert.match(app, /if \(action\.dataset\.action === "back"\) setScreen\("home"\)/);
   assert.doesNotMatch(app, /\["back",\s*"profile",\s*"orbit",\s*"plan"\]/);
   assert.match(shell, /const accountTrigger=\$\("\.fc-auth-button"\)/);
-  assert.match(shell, /const manager=\$\("#fc-account-v9-open"\)/);
   assert.match(shell, /accountTrigger\.click\(\)/);
+});
+
+test("signed-in Account opens the profile manager after session restoration without double-toggling", () => {
+  const auth = read("script.js");
+  const shell = read("freshcart-app-shell-v1.js");
+  const css = read("freshcart-app-shell-v1.css");
+  assert.match(auth, /function openAccountManager\(\)/);
+  assert.match(auth, /if \(customer\) \{\s*openAccountManagerAfterRestore = false;\s*openAccountManager\(\);/);
+  assert.match(auth, /if \(openAccountManagerAfterRestore\)[\s\S]*?if \(customer\)[\s\S]*?openAccountManager\(\);/);
+  const profileAction = shell.split('if(action==="profile"){')[1].split('if(action==="orbit")')[0];
+  assert.match(profileAction, /accountTrigger\.click\(\)/);
+  assert.doesNotMatch(profileAction, /manager\.click\(\)/);
+  assert.match(css, /\.fc-app-account\{[^}]*z-index:40000;/);
 });
 
 test("Fresh Plan is fully retired while ORBIT keeps its own launch handler", () => {
@@ -104,6 +116,11 @@ test("all changed navigation scripts receive fresh cache keys", () => {
   const html = read("index.html");
   assert.match(html, /professional-navigation-v1\.js\?v=20261207-orbit-navigation-guard1/);
   assert.match(html, /orbit-v10\.js\?v=20261207-navigation-close-api1/);
-  assert.match(html, /freshcart-app-shell-v1\.js\?v=20261207-orbit-navigation-guard1/);
+  assert.match(html, /freshcart-app-shell-v1\.js\?v=20261218-account-screen-layer-fix1/);
   assert.match(html, /freshcart-app-experience-v2\.js\?v=20261207-orbit-navigation-guard1/);
+});
+
+test("closing auth modal cancels deferred account manager opening", () => {
+  const auth = read("script.js");
+  assert.match(auth, /function closeModal\(\) \{\s*openAccountManagerAfterRestore = false;\s*overlay\.classList\.remove\("active"\);/);
 });

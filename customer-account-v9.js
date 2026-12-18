@@ -74,7 +74,9 @@
     const logout = document.getElementById("fc-auth-logout");
     if (logout && logout.parentNode === signedPanel) signedPanel.insertBefore(openButton, logout);
     else signedPanel.appendChild(openButton);
-    signedPanel.appendChild(panel);
+    // Keep the manager outside the signed-in panel so it remains visible while the session is restoring.
+    const managerHost = document.querySelector(".fc-auth-card") || signedPanel;
+    managerHost.appendChild(panel);
 
     const message = panel.querySelector(".fc-v9-message");
     const profileForm = panel.querySelector(".fc-v9-profile");

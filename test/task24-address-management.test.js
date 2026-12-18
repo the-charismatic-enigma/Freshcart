@@ -56,13 +56,16 @@ test("address management styles adapt to narrow screens and reduced-motion prefe
     assert.match(checkoutCss, /fc-saved-addresses-v9/);
 });
 
-test("app Account → Profile & addresses opens the saved-address manager during async session restoration", () => {
+test("app Account → Profile & addresses delegates session restoration to the authentication controller without double-toggling", () => {
     const shell = read("freshcart-app-shell-v1.js");
+    const auth = read("script.js");
     const homepage = read("index.html");
-    assert.match(shell, /localStorage\.getItem\("freshcartAuthToken"\)/);
-    assert.match(shell, /if\(manager&&hasSavedSession\)manager\.click\(\)/);
-    assert.doesNotMatch(shell, /signed\.style\.display===\"block\"/);
-    assert.match(homepage, /freshcart-app-shell-v1\.js\?v=20261207-orbit-navigation-guard1/);
+    const profileAction = shell.split('if(action==="profile"){')[1].split('if(action==="orbit")')[0];
+    assert.match(profileAction, /const accountTrigger=\$\("\.fc-auth-button"\)/);
+    assert.match(profileAction, /accountTrigger\.click\(\)/);
+    assert.doesNotMatch(profileAction, /manager\.click\(\)/);
+    assert.match(auth, /openAccountManagerAfterRestore/);
+    assert.match(homepage, /freshcart-app-shell-v1\.js\?v=20261218-account-screen-layer-fix1/);
 });
 
 
@@ -75,4 +78,17 @@ test("Task 27 hides the app bottom navigation while the profile and address mana
     assert.doesNotMatch(source, /style\.setProperty\("display", "none", "important"\)/);
     assert.doesNotMatch(source, /style\.removeProperty\("display"\)/);
     assert.match(source, /setManagerOpen\(false\)/);
+});
+
+
+test("account manager stays visible outside the signed-in panel during session restoration", () => {
+    const account = read("customer-account-v9.js");
+    const auth = read("script.js");
+    const homepage = read("index.html");
+    assert.match(account, /const managerHost = document\.querySelector\("\.fc-auth-card"\) \|\| signedPanel;/);
+    assert.match(account, /managerHost\.appendChild\(panel\)/);
+    assert.doesNotMatch(account, /signedPanel\.appendChild\(panel\)/);
+    assert.match(auth, /\.fc-auth-overlay\s*\{[\s\S]*?z-index:\s*32000;/);
+    assert.match(homepage, /script\.js\?v=20261217-auth-overlay-stack-fix1/);
+    assert.match(homepage, /customer-account-v9\.js\?v=20261217-account-manager-layer-fix1/);
 });

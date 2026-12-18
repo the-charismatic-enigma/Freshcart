@@ -25,17 +25,11 @@ const makeAccountPanel=()=>{
   if(action==="orders"){closeAccount();goTo("#fc-customer-orders-v8");}
   if(action==="profile"){
    closeAccount();
-   // Open the real account dialog. If the customer is already signed in,
-   // take them straight into the profile and saved-address manager.
+   // The authentication controller owns the transition into the account
+   // manager, including asynchronous saved-session restoration. Trigger it
+   // once so the manager cannot accidentally be toggled closed.
    const accountTrigger=$(".fc-auth-button");
-   const manager=$("#fc-account-v9-open")||$("#fc-account-v8-open");
-   let hasSavedSession=false;
-   try{hasSavedSession=Boolean(localStorage.getItem("freshcartAuthToken"));}catch(_error){}
-   // Session restoration is asynchronous. Do not require the signed-in panel
-   // to be visible at this instant: a valid saved token is enough to open the
-   // address manager while the account UI finishes restoring.
    if(accountTrigger)accountTrigger.click();
-   if(manager&&hasSavedSession)manager.click();
   }
   if(action==="orbit"){closeAccount();if(window.FreshCartOrbit&&typeof window.FreshCartOrbit.open==="function")window.FreshCartOrbit.open();else{const t=$("#fc-orbit-fab");if(t)t.click();}}
  });

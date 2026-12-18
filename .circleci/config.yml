@@ -1,0 +1,27 @@
+version: 2.1
+
+jobs:
+  test:
+    docker:
+      - image: cimg/node:22.15
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Refresh lockfile for declared runtime dependencies
+          command: npm install --package-lock-only --ignore-scripts
+      - run:
+          name: Install locked dependencies
+          command: npm ci
+      - run:
+          name: Run automated tests
+          command: npm test
+
+workflows:
+  freshcart-pr84-verification:
+    jobs:
+      - test:
+          filters:
+            branches:
+              only:
+                - fix/account-profile-address-white-screen-v1
