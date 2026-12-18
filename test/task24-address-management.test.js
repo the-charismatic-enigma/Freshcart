@@ -56,13 +56,16 @@ test("address management styles adapt to narrow screens and reduced-motion prefe
     assert.match(checkoutCss, /fc-saved-addresses-v9/);
 });
 
-test("app Account → Profile & addresses opens the saved-address manager during async session restoration", () => {
+test("app Account → Profile & addresses delegates session restoration to the authentication controller without double-toggling", () => {
     const shell = read("freshcart-app-shell-v1.js");
+    const auth = read("script.js");
     const homepage = read("index.html");
-    assert.match(shell, /localStorage\.getItem\("freshcartAuthToken"\)/);
-    assert.match(shell, /if\(manager&&hasSavedSession\)manager\.click\(\)/);
-    assert.doesNotMatch(shell, /signed\.style\.display===\"block\"/);
-    assert.match(homepage, /freshcart-app-shell-v1\.js\?v=20261207-orbit-navigation-guard1/);
+    const profileAction = shell.split('if(action==="profile"){')[1].split('if(action==="orbit")')[0];
+    assert.match(profileAction, /const accountTrigger=\$\("\.fc-auth-button"\)/);
+    assert.match(profileAction, /accountTrigger\.click\(\)/);
+    assert.doesNotMatch(profileAction, /manager\.click\(\)/);
+    assert.match(auth, /openAccountManagerAfterRestore/);
+    assert.match(homepage, /freshcart-app-shell-v1\.js\?v=20261218-account-screen-layer-fix1/);
 });
 
 
