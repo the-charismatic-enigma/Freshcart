@@ -7,6 +7,7 @@ on:
       - main
       - fix/ci-cache-config
       - feature/supabase-postgres-integration-v1
+      - fix/account-profile-address-white-screen-v1
   pull_request:
     branches:
       - main
