@@ -16,6 +16,14 @@ jobs:
       - run:
           name: Run automated tests
           command: npm test
+      - run:
+          name: Install mobile browser QA dependencies
+          command: |
+            npm install --no-save playwright
+            npx playwright install --with-deps chromium
+      - run:
+          name: Verify mobile navigation and account overlay recovery
+          command: node scripts/qa-mobile-navigation.js
 
 workflows:
   freshcart-account-recovery-verification:
