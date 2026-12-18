@@ -1913,10 +1913,34 @@ fcV41LoadProducts();
         }
     }
 
+    let openAccountManagerAfterRestore = false;
+
+    function openAccountManager() {
+        const managerButton = document.getElementById("fc-account-v9-open");
+        if (!customer || !managerButton) return false;
+        if (managerButton.getAttribute("aria-expanded") !== "true") {
+            managerButton.click();
+        }
+        return true;
+    }
+
     function openModal() {
         renderAccount();
         setMode("login");
         overlay.classList.add("active");
+
+        // Signed-in customers should land on their actual account details,
+        // not stop at the lightweight "You're signed in" confirmation.
+        if (customer) {
+            openAccountManagerAfterRestore = false;
+            openAccountManager();
+        } else {
+            try {
+                openAccountManagerAfterRestore = Boolean(localStorage.getItem(tokenKey));
+            } catch (_) {
+                openAccountManagerAfterRestore = false;
+            }
+        }
     }
 
     function closeModal() {
@@ -2134,6 +2158,16 @@ fcV41LoadProducts();
         } finally {
             restoringSession = false;
             renderAccount();
+
+            // If Account was opened while a saved session was still restoring,
+            // continue into the manager only after the customer is confirmed.
+            if (openAccountManagerAfterRestore) {
+                openAccountManagerAfterRestore = false;
+                if (customer) {
+                    overlay.classList.add("active");
+                    openAccountManager();
+                }
+            }
         }
     }
 
