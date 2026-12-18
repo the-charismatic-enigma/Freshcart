@@ -119,3 +119,8 @@ test("all changed navigation scripts receive fresh cache keys", () => {
   assert.match(html, /freshcart-app-shell-v1\.js\?v=20261218-account-screen-layer-fix1/);
   assert.match(html, /freshcart-app-experience-v2\.js\?v=20261207-orbit-navigation-guard1/);
 });
+
+test("closing auth modal cancels deferred account manager opening", () => {
+  const auth = read("script.js");
+  assert.match(auth, /function closeModal\(\) \{\s*openAccountManagerAfterRestore = false;\s*overlay\.classList\.remove\("active"\);/);
+});

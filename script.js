@@ -1944,6 +1944,7 @@ fcV41LoadProducts();
     }
 
     function closeModal() {
+        openAccountManagerAfterRestore = false;
         overlay.classList.remove("active");
     }
 
