@@ -1,6 +1,7 @@
 name: FreshCart CI
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - product-catalogue-v1
