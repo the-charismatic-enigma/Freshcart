@@ -1946,6 +1946,9 @@ fcV41LoadProducts();
     function closeModal() {
         openAccountManagerAfterRestore = false;
         overlay.classList.remove("active");
+        // Explicitly notify the app shell that the signed-out auth dialog closed.
+        // This avoids relying only on MutationObserver timing for screen recovery.
+        window.dispatchEvent(new CustomEvent("freshcart:auth-closed"));
     }
 
     async function apiRequest(url, options = {}) {
