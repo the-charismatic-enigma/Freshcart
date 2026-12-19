@@ -16,12 +16,21 @@ jobs:
       - run:
           name: Run automated tests
           command: npm test
+      - run:
+          name: Install mobile browser QA dependencies
+          command: |
+            npm install --no-save playwright
+            npx playwright install --with-deps chromium
+      - run:
+          name: Verify mobile navigation and account overlay recovery
+          command: node scripts/qa-mobile-navigation.js
 
 workflows:
-  freshcart-pr84-verification:
+  freshcart-account-recovery-verification:
     jobs:
       - test:
           filters:
             branches:
               only:
                 - fix/account-profile-address-white-screen-v1
+                - fix/account-login-white-screen-v2

@@ -124,6 +124,45 @@
     setScreen("home", { scroll: false });
   }
 
+  // Keep the app-shell screen and bottom-nav selection synchronized with
+  // the account manager's close/restore event. The manager can close its
+  // panel while the shell is still on the account screen, which otherwise
+  // leaves every storefront section hidden (a blank content area).
+  window.addEventListener("freshcart:screen-restored", event => {
+    const restored = event.detail && event.detail.screen;
+    if (["home", "shop", "orders", "story"].includes(restored)) {
+      setScreen(restored, { scroll: false });
+    }
+  });
+
+  // Successful login dismisses the auth overlay. If no profile/address
+  // manager is currently open, return the app shell to Home rather than
+  // leaving the account screen selected with its panel hidden.
+  // The auth module emits this after every modal dismissal (X, backdrop, Escape).
+  // A signed-out Profile & Addresses prompt must never leave the shell on its
+  // hidden Account screen.
+  window.addEventListener("freshcart:auth-closed", () => {
+    if (body.dataset.fcAppScreen === "account") setScreen("home");
+  });
+
+  const authOverlay = $("#fc-auth-overlay");
+  if (authOverlay && typeof MutationObserver === "function") {
+    const authScreenObserver = new MutationObserver(() => {
+      const authClosed = !authOverlay.classList.contains("active");
+      const manager = $("#fc-account-v9");
+      const managerOpen = manager && !manager.hidden;
+      if (authClosed && !managerOpen &&
+          !body.classList.contains("fc-address-manager-open") &&
+          body.dataset.fcAppScreen === "account") {
+        setScreen("home");
+      }
+    });
+    authScreenObserver.observe(authOverlay, {
+      attributes: true,
+      attributeFilter: ["class"]
+    });
+  }
+
   let installPrompt = null;
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
