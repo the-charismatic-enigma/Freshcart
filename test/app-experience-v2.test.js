@@ -117,10 +117,13 @@ test("all changed navigation scripts receive fresh cache keys", () => {
   assert.match(html, /professional-navigation-v1\.js\?v=20261207-orbit-navigation-guard1/);
   assert.match(html, /orbit-v10\.js\?v=20261207-navigation-close-api1/);
   assert.match(html, /freshcart-app-shell-v1\.js\?v=20261218-account-screen-layer-fix1/);
-  assert.match(html, /freshcart-app-experience-v2\.js\?v=20261207-orbit-navigation-guard1/);
+  assert.match(html, /freshcart-app-experience-v2\.js\?v=20261218-account-login-screen-recovery1/);
 });
 
-test("closing auth modal cancels deferred account manager opening", () => {
+test("closing auth modal cancels deferred account manager opening and notifies app shell", () => {
   const auth = read("script.js");
+  const app = read("freshcart-app-experience-v2.js");
   assert.match(auth, /function closeModal\(\) \{\s*openAccountManagerAfterRestore = false;\s*overlay\.classList\.remove\("active"\);/);
+  assert.match(auth, /dispatchEvent\(new CustomEvent\("freshcart:auth-closed"\)\)/);
+  assert.match(app, /addEventListener\("freshcart:auth-closed"/);
 });
