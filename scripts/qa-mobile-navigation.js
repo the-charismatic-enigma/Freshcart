@@ -297,6 +297,32 @@ async function main() {
       "top auth close must not leave the storefront blank");
     checks.push("Top auth-dialog × closes the nested account manager and restores the storefront");
 
+    // Regression: the signed-out Profile & Addresses prompt has no nested
+    // account manager. Closing its auth dialog must still restore Home.
+    const signedOutPage = await browser.newPage({
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
+    });
+    signedOutPage.on("pageerror", error => pageErrors.push("signed-out: " + error.message));
+    signedOutPage.on("console", message => {
+      if (message.type() === "error") consoleErrors.push("signed-out: " + message.text());
+    });
+    await signedOutPage.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+    await signedOutPage.waitForFunction(() => window.FreshCartV9Part3);
+    await signedOutPage.locator(".fc-app-bottom-nav-v2 [data-dest='account']").click();
+    await signedOutPage.locator("#fc-app-account").waitFor({ state: "visible" });
+    await signedOutPage.locator("#fc-app-account [data-action='profile']").click();
+    await signedOutPage.locator("#fc-auth-overlay.active").waitFor({ state: "visible" });
+    await signedOutPage.locator("#fc-auth-close").click();
+    await signedOutPage.waitForFunction(() => document.body.dataset.fcAppScreen === "home");
+    assert.notEqual(await signedOutPage.locator("#home").evaluate(element => getComputedStyle(element).display), "none",
+      "closing the signed-out auth prompt must restore visible Home content");
+    assert.ok((await signedOutPage.locator("#home").innerText()).trim().length > 0,
+      "Home must contain visible content after the signed-out auth prompt closes");
+    assert.equal(await signedOutPage.locator(".fc-app-bottom-nav-v2").evaluate(element => getComputedStyle(element).display), "grid",
+      "bottom navigation must remain visible after signed-out auth prompt closes");
+    checks.push("Signed-out Profile & Addresses auth prompt closes back to visible Home content");
+    await signedOutPage.close();
+
     // Task 29: exercise the real My Orders view with a deterministic demo order.
     await menu.click();
     await page.locator("#fc-orders-nav-link").click();
