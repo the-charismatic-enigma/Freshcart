@@ -312,3 +312,200 @@ img { height: auto; }
   .fc-checkout-premium .page-heading h1 { font-size: clamp(2rem, 9vw, 2.7rem); }
   .fc-checkout-premium .form-grid label { font-size: .8125rem; }
 }
+
+
+/* FRESHCART — refined peak glassmorphism
+   Restrained material contrast: a few hero surfaces, floating controls,
+   product cards and checkout panels. Existing layout and behavior stay intact. */
+:root {
+  --fc-glass-clear: rgba(255,255,255,.56);
+  --fc-glass-frost: rgba(255,255,255,.72);
+  --fc-glass-bright: rgba(255,255,255,.82);
+  --fc-glass-edge: rgba(255,255,255,.76);
+  --fc-glass-edge-green: rgba(18,60,50,.14);
+  --fc-glass-deep-shadow: 0 18px 48px rgba(11,41,35,.12), 0 3px 12px rgba(11,41,35,.05);
+  --fc-glass-inset: inset 0 1px 0 rgba(255,255,255,.82);
+}
+
+/* Keep the page calm; reserve the richer glass atmosphere for the hero. */
+body {
+  background:
+    radial-gradient(ellipse at 12% 4%, rgba(40,102,79,.075), transparent 34rem),
+    radial-gradient(ellipse at 92% 22%, rgba(197,164,109,.075), transparent 30rem),
+    var(--fc-glass-cream);
+}
+.navbar {
+  background: rgba(247,246,240,.76) !important;
+  border: 1px solid rgba(255,255,255,.72) !important;
+  border-bottom-color: rgba(18,60,50,.10) !important;
+  box-shadow: 0 10px 34px rgba(11,41,35,.09), inset 0 1px 0 rgba(255,255,255,.9) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  backdrop-filter: blur(26px) saturate(165%);
+}
+
+/* One signature glass stage — no dark overlay across the whole storefront. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 78% 18%, rgba(197,164,109,.24), transparent 27rem),
+    radial-gradient(ellipse at 12% 92%, rgba(92,164,124,.25), transparent 30rem),
+    linear-gradient(128deg, #0B2923 0%, #123C32 58%, #1B5943 100%) !important;
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 24px 64px rgba(11,41,35,.18);
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 26px;
+  background: linear-gradient(135deg, rgba(255,255,255,.09), transparent 42%, rgba(255,255,255,.035));
+}
+.hero-content {
+  position: relative;
+  z-index: 1;
+}
+.hero-content > p { color: rgba(247,246,240,.82); }
+.hero .eyebrow { color: #D8C49B; }
+.hero h1 { color: #FFFDF7; text-shadow: 0 2px 22px rgba(0,0,0,.12); }
+.hero .primary-button {
+  border: 1px solid rgba(255,255,255,.38);
+  box-shadow: 0 8px 24px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.hero-image {
+  position: relative;
+  isolation: isolate;
+}
+.hero-image::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  z-index: 1;
+  pointer-events: none;
+  border: 1px solid rgba(255,255,255,.38);
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 16px 42px rgba(0,0,0,.12);
+}
+
+/* The cards read as frosted glass, while their content remains crisp. */
+.product-card, .floating-card, .benefits, .fc-app-account,
+.fc-orders-stat, .fc-order-card, .fc-order-card-v8,
+.fc-account-card, .fc-profile-card, .fc-address-card,
+.fc-checkout-card, .fc-checkout-panel {
+  background: linear-gradient(145deg, rgba(255,255,255,.78), rgba(255,255,255,.54)) !important;
+  border: 1px solid rgba(255,255,255,.88) !important;
+  box-shadow: var(--fc-glass-deep-shadow), var(--fc-glass-inset) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+.product-card {
+  border-radius: 22px;
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+}
+@media (hover:hover) {
+  .product-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255,255,255,.98) !important;
+    box-shadow: 0 24px 54px rgba(11,41,35,.16), inset 0 1px 0 rgba(255,255,255,.94) !important;
+  }
+}
+.floating-card, .benefits { border-radius: 24px; }
+.fc-orders-stat, .fc-order-card, .fc-order-card-v8 { border-radius: 20px; }
+
+/* Floating glass controls: defined edge, gentle tint, legible labels. */
+.fc-toolbar, .fc-search-panel, .fc-filter-panel, .fc-filter-drawer,
+.fc-v3-modal-content, .fc-v3-modal-card, .fc-v3-modal-panel,
+.cart-summary, .fc-notice, .fc-empty-state {
+  background: rgba(255,255,255,.78) !important;
+  border: 1px solid rgba(255,255,255,.88) !important;
+  box-shadow: var(--fc-glass-deep-shadow), inset 0 1px 0 rgba(255,255,255,.9) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+.cart-panel {
+  background: rgba(247,246,240,.88) !important;
+  border-left: 1px solid rgba(255,255,255,.78) !important;
+  box-shadow: -18px 0 54px rgba(11,41,35,.13) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+}
+.fc-v3-modal { background: rgba(7,29,24,.38) !important; }
+.fc-v3-modal-content, .fc-v3-modal-card, .fc-v3-modal-panel {
+  border-radius: 26px !important;
+}
+
+/* Inputs get a subtle inset-glass finish rather than heavy chrome. */
+input, select, textarea, .fc-search, .fc-sort,
+.fc-filter-field input, .fc-filter-field select,
+.fc-v9-search, .fc-search input, .fc-search-field {
+  background: rgba(255,255,255,.76) !important;
+  border: 1px solid rgba(18,60,50,.16) !important;
+  box-shadow: inset 0 1px 3px rgba(11,41,35,.045), 0 1px 0 rgba(255,255,255,.7);
+}
+input:focus, select:focus, textarea:focus {
+  background: rgba(255,255,255,.94) !important;
+  border-color: rgba(40,102,79,.52) !important;
+  box-shadow: 0 0 0 4px rgba(40,102,79,.10), inset 0 1px 2px rgba(11,41,35,.035) !important;
+}
+
+/* Checkout: a unified frosted surface with a quiet emerald page atmosphere. */
+body.fc-checkout-premium {
+  background:
+    radial-gradient(ellipse at 6% 2%, rgba(40,102,79,.12), transparent 32rem),
+    radial-gradient(ellipse at 96% 14%, rgba(197,164,109,.10), transparent 28rem),
+    #F3F4EE !important;
+}
+.fc-checkout-premium .checkout-header {
+  background: rgba(247,246,240,.76) !important;
+  border-bottom: 1px solid rgba(255,255,255,.82) !important;
+  box-shadow: 0 8px 30px rgba(11,41,35,.07);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  backdrop-filter: blur(26px) saturate(160%);
+}
+.fc-checkout-premium .checkout-section,
+.fc-checkout-premium .order-card,
+.fc-checkout-premium .confirmation,
+.fc-checkout-premium .fc-saved-addresses-v9,
+.fc-checkout-premium .payment-option,
+.fc-checkout-premium .secure-note,
+.fc-checkout-premium .delivery-assurance {
+  background: linear-gradient(145deg, rgba(255,255,255,.84), rgba(255,255,255,.66)) !important;
+  border: 1px solid rgba(255,255,255,.92) !important;
+  box-shadow: var(--fc-glass-deep-shadow), inset 0 1px 0 rgba(255,255,255,.92) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+.fc-checkout-premium .payment-option:has(input:checked) {
+  background: linear-gradient(135deg, rgba(40,102,79,.12), rgba(255,255,255,.82)) !important;
+  border-color: rgba(40,102,79,.34) !important;
+}
+
+/* Compact viewports: retain the material, reduce blur and decoration. */
+@media (max-width: 760px) {
+  .hero::before { inset: 8px; border-radius: 19px; }
+  .product-card, .floating-card, .benefits, .fc-orders-stat,
+  .fc-order-card, .fc-order-card-v8 { border-radius: 17px; }
+  .navbar { -webkit-backdrop-filter: blur(18px) saturate(145%); backdrop-filter: blur(18px) saturate(145%); }
+  .product-card, .fc-orders-stat, .fc-order-card {
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+    backdrop-filter: blur(16px) saturate(145%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-card { transition: none !important; }
+}
+@supports not ((backdrop-filter: blur(1px))) {
+  .product-card, .floating-card, .benefits, .fc-app-account,
+  .fc-orders-stat, .fc-order-card, .fc-order-card-v8,
+  .fc-account-card, .fc-profile-card, .fc-address-card,
+  .fc-checkout-card, .fc-checkout-panel, .fc-toolbar,
+  .fc-search-panel, .fc-filter-panel, .fc-filter-drawer,
+  .fc-v3-modal-content, .fc-v3-modal-card, .fc-v3-modal-panel,
+  .cart-summary, .fc-notice, .fc-empty-state {
+    background: rgba(255,255,255,.96) !important;
+  }
+}
