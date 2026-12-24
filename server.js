@@ -10,7 +10,7 @@ const ROOT = __dirname;
 const DATA_DIR = process.env.FRESHCART_DATA_DIR || path.join(ROOT, "data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || "127.0.0.1";
+const HOST = process.env.HOST || (process.env.RENDER ? "0.0.0.0" : "127.0.0.1");
 
 function getSecret(filename, environmentName) {
     if (process.env[environmentName]) return process.env[environmentName];
