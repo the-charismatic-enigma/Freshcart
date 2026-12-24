@@ -1,0 +1,239 @@
+/* FreshCart Glassmorphism + Typography System v1
+   Additive presentation layer. No application logic, data, or workflows are changed. */
+:root {
+  --fc-glass-forest: #123C32;
+  --fc-glass-deep: #0B2923;
+  --fc-glass-leaf: #28664F;
+  --fc-glass-cream: #F7F6F0;
+  --fc-glass-gold: #C5A46D;
+  --fc-glass-ink: #1D3028;
+  --fc-glass-muted: #66766D;
+  --fc-glass-surface: rgba(255, 254, 250, .70);
+  --fc-glass-surface-strong: rgba(255, 254, 250, .86);
+  --fc-glass-stroke: rgba(18, 60, 50, .15);
+  --fc-glass-shadow: 0 14px 38px rgba(11, 41, 35, .10);
+  --fc-type-display: clamp(2.65rem, 5.6vw, 4.75rem);
+  --fc-type-h1: clamp(2.25rem, 4.2vw, 3.5rem);
+  --fc-type-h2: clamp(1.8rem, 3.4vw, 2.65rem);
+  --fc-type-h3: clamp(1.15rem, 1.7vw, 1.4rem);
+  --fc-type-body: 1rem;
+  --fc-type-small: .875rem;
+  --fc-type-caption: .75rem;
+  --fc-leading-tight: 1.16;
+  --fc-leading-body: 1.62;
+}
+
+html { scroll-padding-top: 104px; text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+body {
+  color: var(--fc-glass-ink);
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: var(--fc-type-body);
+  line-height: var(--fc-leading-body);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button, input, select, textarea { font: inherit; }
+p, li { line-height: var(--fc-leading-body); }
+h1, h2, h3, h4, h5, h6 { text-wrap: balance; line-height: var(--fc-leading-tight); }
+p, small, label, .eyebrow, .product-info, .fc-orders-heading { text-wrap: pretty; }
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid rgba(197, 164, 109, .82);
+  outline-offset: 3px;
+}
+
+/* Shared glass material */
+.navbar, .floating-card, .benefits, .product-card, .fc-app-account,
+.fc-app-action, .fc-toolbar, .fc-search, .fc-sort, .fc-category,
+.fc-v3-modal, .fc-v3-modal-content, .fc-v3-modal-card, .fc-v3-modal-panel,
+.cart-panel, .cart-summary, .fc-orders-stat, .fc-order-card,
+.fc-order-card-v8, .fc-wishlist-panel, .fc-account-card,
+.fc-profile-card, .fc-address-card, .fc-checkout-card,
+.fc-checkout-panel, .fc-confirmation-card, .fc-search-panel,
+.fc-filter-panel, .fc-filter-drawer, .fc-notice, .fc-empty-state {
+  border-color: var(--fc-glass-stroke);
+  box-shadow: var(--fc-glass-shadow);
+}
+.navbar {
+  background: rgba(247, 246, 240, .74) !important;
+  border-bottom: 1px solid rgba(18, 60, 50, .12) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+.floating-card, .benefits, .product-card, .fc-app-account,
+.fc-app-action, .fc-toolbar, .fc-v3-modal-content, .fc-v3-modal-card,
+.fc-v3-modal-panel, .cart-summary, .fc-orders-stat, .fc-order-card,
+.fc-order-card-v8, .fc-account-card, .fc-profile-card, .fc-address-card,
+.fc-checkout-card, .fc-checkout-panel, .fc-confirmation-card,
+.fc-search-panel, .fc-filter-panel, .fc-filter-drawer, .fc-notice,
+.fc-empty-state {
+  background: var(--fc-glass-surface) !important;
+  border: 1px solid var(--fc-glass-stroke) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+.floating-card, .benefits, .product-card, .fc-app-account,
+.fc-app-action, .fc-orders-stat, .fc-order-card, .fc-order-card-v8,
+.fc-account-card, .fc-profile-card, .fc-address-card,
+.fc-checkout-card, .fc-checkout-panel, .fc-confirmation-card {
+  border-radius: 20px;
+}
+.product-card { overflow: hidden; }
+.product-card:hover { box-shadow: 0 18px 44px rgba(11, 41, 35, .15); }
+.fc-toolbar { border-radius: 18px; }
+.fc-search, .fc-sort, .fc-filter-field input, .fc-filter-field select,
+.fc-v9-search, .fc-search input, .fc-search-field, input, select, textarea {
+  border-radius: 12px;
+  border-color: rgba(18, 60, 50, .20);
+  background: rgba(255, 254, 250, .84);
+  color: var(--fc-glass-ink);
+}
+.fc-category { border-radius: 999px; }
+.fc-category.active, .fc-category:hover {
+  background: var(--fc-glass-forest) !important;
+  border-color: var(--fc-glass-forest) !important;
+  color: var(--fc-glass-cream) !important;
+}
+.cart-panel {
+  background: rgba(247, 246, 240, .94) !important;
+  border-left: 1px solid var(--fc-glass-stroke) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+.fc-v3-modal, .fc-v3-modal-content, .fc-v3-modal-panel {
+  border-radius: 22px !important;
+}
+.fc-v3-modal-content { background: var(--fc-glass-surface-strong) !important; }
+.fc-app-action { min-height: 76px; }
+.fc-orders-stat { min-width: 0; }
+.fc-orders-stat, .fc-order-card, .fc-order-card-v8 { overflow-wrap: anywhere; }
+
+/* Typography scale and consistent text alignment */
+.announcement { font-size: var(--fc-type-caption); line-height: 1.4; letter-spacing: .09em; }
+.logo { line-height: 1.1; }
+.nav-links a { font-size: var(--fc-type-small); line-height: 1.35; }
+.cart-button, .primary-button, .add-button, .fc-orders-back,
+.fc-app-action, .fc-category, .fc-v9-chip, .fc-v9-link {
+  font-size: var(--fc-type-small);
+  line-height: 1.35;
+}
+.hero h1 { font-size: var(--fc-type-display); line-height: 1.02; letter-spacing: -.045em; }
+.section-heading h2, .story-content h2, .fc-orders-heading h2 {
+  font-size: var(--fc-type-h2);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+h3, .category-card h3 { font-size: var(--fc-type-h3); line-height: 1.25; }
+.hero-content > p, .story-content > p, .product-caption,
+.fc-orders-heading p, .fc-app-account p {
+  font-size: var(--fc-type-body);
+  line-height: var(--fc-leading-body);
+}
+.eyebrow, .product-tag, .fc-orders-summary-heading > span,
+.fc-orders-stat > span, .fc-orders-stat > small {
+  line-height: 1.45;
+}
+.product-info { text-align: left; }
+.product-info h3 {
+  font-size: 1rem;
+  line-height: 1.35;
+  letter-spacing: -.015em;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.product-info p { font-size: .875rem; line-height: 1.5; }
+.product-price { font-size: 1.125rem; line-height: 1.25; font-weight: 800; }
+.product-info, .product-bottom, .fc-app-action, .fc-orders-heading,
+.fc-orders-summary-heading, .fc-orders-stat, .fc-order-card {
+  min-width: 0;
+}
+.product-bottom { align-items: center; }
+button, .primary-button, .add-button, .cart-button, .fc-orders-back {
+  min-height: 44px;
+}
+input, select, textarea, .fc-search, .fc-sort {
+  min-height: 44px;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+label, .fc-filter-field, .fc-result-count, .fc-orders-stat > small {
+  font-size: var(--fc-type-small);
+  line-height: 1.5;
+}
+small, .floating-card small, .benefit small, .fc-app-action small {
+  font-size: var(--fc-type-caption);
+  line-height: 1.5;
+}
+.fc-orders-summary-heading { text-align: left; }
+.fc-orders-stat > span, .fc-orders-stat > small { text-align: left; }
+.fc-orders-stat > strong { font-size: clamp(1.8rem, 4vw, 2.25rem); line-height: 1; }
+.fc-orders-heading, .section-heading { gap: 18px; }
+.fc-orders-heading p { max-width: 42rem; }
+.fc-order-card, .fc-order-card * { text-align: start; }
+.fc-order-card button, .fc-order-card .fc-order-actions { text-align: center; }
+
+/* Consistent control geometry and readable content widths */
+:where(.primary-button, .add-button, .cart-button, .fc-orders-back,
+.fc-app-action, .fc-category, .fc-v9-chip) {
+  letter-spacing: 0;
+  font-weight: 700;
+}
+:where(.fc-search, .fc-sort, .fc-filter-field input, .fc-filter-field select,
+.fc-v9-search, input, select, textarea) { padding-inline: 14px; }
+:where(.product-info, .fc-app-account, .fc-order-card, .fc-checkout-card) {
+  overflow-wrap: anywhere;
+}
+img { height: auto; }
+.product-image img, .category-card img, .hero-image > img, .story-image img {
+  height: 100%;
+}
+:where(.fc-app-action, .fc-orders-stat, .fc-order-card, .fc-v3-modal-content) {
+  box-sizing: border-box;
+}
+
+/* Keep the glass treatment legible on compact screens */
+@media (max-width: 760px) {
+  :root { --fc-type-body: .9375rem; --fc-type-small: .8125rem; }
+  html { scroll-padding-top: 82px; }
+  .navbar {
+    background: rgba(247, 246, 240, .88) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    backdrop-filter: blur(18px) saturate(145%);
+  }
+  .hero h1 { font-size: clamp(2.6rem, 11vw, 4.1rem); }
+  .section-heading h2, .story-content h2, .fc-orders-heading h2 {
+    font-size: clamp(1.8rem, 7.2vw, 2.45rem);
+  }
+  .product-info h3 { font-size: .9375rem; }
+  .product-info p { font-size: .8125rem; }
+  .product-price { font-size: 1rem; }
+  .fc-app-account, .fc-orders-stat, .fc-order-card, .fc-order-card-v8 {
+    border-radius: 16px;
+  }
+  .fc-orders-heading, .section-heading { align-items: flex-start; }
+}
+@media (max-width: 380px) {
+  :root { --fc-type-body: .9rem; --fc-type-small: .8rem; }
+  .product-info { padding: 12px; }
+  .product-info h3 { font-size: .875rem; }
+  .product-price { font-size: .95rem; }
+  .fc-orders-stat > strong { font-size: 1.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@supports not ((backdrop-filter: blur(1px))) {
+  .navbar { background: rgba(247, 246, 240, .97) !important; }
+  .floating-card, .benefits, .product-card, .fc-app-account,
+  .fc-app-action, .fc-toolbar, .fc-v3-modal-content, .fc-v3-modal-card,
+  .fc-v3-modal-panel, .cart-summary, .fc-orders-stat, .fc-order-card,
+  .fc-order-card-v8, .fc-account-card, .fc-profile-card, .fc-address-card,
+  .fc-checkout-card, .fc-checkout-panel, .fc-confirmation-card,
+  .fc-search-panel, .fc-filter-panel, .fc-filter-drawer, .fc-notice,
+  .fc-empty-state { background: rgba(255, 254, 250, .96) !important; }
+}
